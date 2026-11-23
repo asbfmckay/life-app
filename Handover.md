@@ -16,7 +16,12 @@ Miracle Morning App\
     worker\worker.js, worker\wrangler.toml   ← the API Worker (deployed separately, see below)
 ```
 
-## Where we are: All 5 spec phases built — v3.8.3 (10 Nov 2026). Waiting on Andrew's testing and feedback (last checked 11 Nov 2026). Brighta status to be linked once Brighta is live.
+## Where we are: All 5 spec phases built — v3.9.0 (10 Nov 2026). Waiting on Andrew's testing and feedback (last checked 11 Nov 2026). Brighta status to be linked once Brighta is live.
+
+### v3.9.0 (23 Nov 2026) — Subject Research (Reading)
+- New **Subject Research · Family** section on the Reading screen (shared, household space). Type the subject being taken up at church → Add. Each subject has: **Search "<subject>" in the Bible** (opens the Bible app's search in pick mode), up to **3 references**, a **Researched the ministry on this** tick (shows who and when), and **impressions/notes** for each person (yours editable, the other person's shown read-only).
+- Items: `research` (`rs-<id>` in hh: subject, date, by, refs [{b,c,v,v2,by}], ministry, minBy, minAt) and `rsnote` (`rn-<rsId>-<uid>` in hh: text). Newest subject open at the top; older ones under "Past subjects".
+- Bible link: `?ret=…&rid=rs-<id>&find=<subject>&pick=3`. In the Bible app (1.8.0) tap verses → **Add to subject** → Done returns `#done=rs-<id>|b.c.v.v2,…`; `handleReturn` saves them (no duplicates, max 3) and scrolls to the subject.
 
 ### v3.8.3 (17 Nov 2026) — renamed to Life
 - App name is now just **Life** (title, home-screen name, header, Settings footer, export file). Replaces "Miracle Life" from v3.8.0.

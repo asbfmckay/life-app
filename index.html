@@ -417,7 +417,8 @@
   .g-legend i{ display:inline-block; width:14px; height:3px; border-radius:2px; vertical-align:middle; margin-right:5px; }
   .g-legend i.dash{ background:repeating-linear-gradient(90deg, #ABA59C 0 4px, transparent 4px 7px); }
   .rv-goal{ padding:10px 0; border-top:1px solid var(--line); } .rv-goal:first-of-type{ border-top:none; }
-  .rv-readon{ margin-top:14px; padding-top:12px; border-top:1px solid var(--line, rgba(0,0,0,.07)); } .rv-readon .chips{ margin:8px 0 6px; } a.chip{ text-decoration:none; color:inherit; display:inline-flex; align-items:center; }
+  .rs-card{ border-top:1px solid var(--line, rgba(0,0,0,.07)); margin-top:12px; padding-top:10px; } .rs-card summary{ list-style:none; cursor:pointer; display:flex; justify-content:space-between; align-items:baseline; gap:10px; } .rs-card summary::-webkit-details-marker{ display:none; } .rs-card summary b{ font-weight:500; font-size:16px; } .rs-body{ padding-top:10px; } .rs-row .btn{ display:inline-flex; align-items:center; gap:8px; text-decoration:none; } .rs-row svg{ width:18px; height:18px; } .rs-check{ display:flex; align-items:center; gap:10px; margin-top:12px; font-size:14.5px; } .rs-check input{ width:20px; height:20px; accent-color:var(--ink, #2b2a26); } .rs-other{ font-size:14px; font-weight:300; line-height:1.5; padding:10px 12px; border-radius:12px; background:rgba(0,0,0,.035); }
+.rv-readon{ margin-top:14px; padding-top:12px; border-top:1px solid var(--line, rgba(0,0,0,.07)); } .rv-readon .chips{ margin:8px 0 6px; } a.chip{ text-decoration:none; color:inherit; display:inline-flex; align-items:center; }
 .rv-gt{ font-weight:500; font-size:15.5px; line-height:1.3; }
   .rv-gm{ display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-top:3px; font-size:13px; color:var(--ink-dim); font-weight:300; }
   .rv-st{ margin-top:8px; padding:3px; border-radius:12px; } .rv-st button{ padding:7px 0; font-size:13px; border-radius:9px; }
@@ -612,7 +613,7 @@
 <script>
 (function(){
   "use strict";
-  var APP_VERSION = "3.8.3";
+  var APP_VERSION = "3.9.0";
   // The API Worker (Cloudflare). Change in Settings → Account if it ever moves.
   var DEFAULT_API = "https://life-api.andrew-bronnia.workers.dev";
 
@@ -1322,6 +1323,13 @@
     var q = "?ret=" + encodeURIComponent(location.origin + location.pathname) + (rid ? "&rid=" + encodeURIComponent(rid) : "") + (v2 ? "&to=" + v2 : "") + (mark ? "&mark=" + mark : "") + (sy ? "&sync=" + sy : "");
     return bibleBase() + q + "#" + encodeURIComponent(BOOKS[b][0]) + "." + c + (v ? "." + v : "");
   }
+  // Open the Bible app's search on a word, in "pick" mode: tap verses there, "Add to subject",
+  // and Done brings them back here as #done=<rid>|b.c.v.v2,…
+  function bibleFindUrl(word, rid, n){
+    var sy = bibleSync();
+    return bibleBase() + "?ret=" + encodeURIComponent(location.origin + location.pathname) + "&rid=" + encodeURIComponent(rid) +
+      "&find=" + encodeURIComponent(word) + "&pick=" + (n || 3) + (sy ? "&sync=" + sy : "");
+  }
   function refText(b, c, v, v2){ var n = b === PS ? "Psalm" : BOOKS[b][0]; return n + " " + c + (v ? ":" + v + (v2 && v2 !== v ? "–" + v2 : "") : ""); }
   // "Genesis 3:1–19; 8:1–14" → first part, for the link
   function parseRefText(t){
@@ -1438,6 +1446,27 @@
   /* ---------- Subjects: Bible reading for the young (household) ---------- */
   function sjDone(i){ var it = get("hh", "sj-" + i); return it && it.done ? it : null; }
 
+  /* ---------- Subject research (household): a subject discussed at church, up to 3 references
+     picked in the Bible app, a "researched the ministry" tick, and each person's impressions ---------- */
+  var RS_MAX = 3;
+  function researches(){ return all("research", "hh").sort(function(a, b){ return (b.created || 0) - (a.created || 0); }); }
+  function rsNote(id, u){ return get("hh", "rn-" + id + "-" + u); }
+  function rsAddRefs(id, list){
+    var it = get("hh", id); if(!it) return 0;
+    var refs = (it.refs || []).slice(), added = 0;
+    list.forEach(function(r){
+      if(refs.length >= RS_MAX) return;
+      if(refs.some(function(x){ return x.b === r.b && x.c === r.c && x.v === r.v && x.v2 === r.v2; })) return;
+      refs.push({ b:r.b, c:r.c, v:r.v, v2:r.v2, by:myUid() }); added++;
+    });
+    if(added) patch(it, { refs:refs });
+    return added;
+  }
+  function parsePicks(str){
+    return String(str || "").split(",").map(function(x){ var p = x.split(".").map(Number); return { b:p[0], c:p[1], v:p[2] || 0, v2:p[3] || p[2] || 0 }; })
+      .filter(function(r){ return BOOKS[r.b] && r.c >= 1 && r.c <= BOOKS[r.b][1].length; });
+  }
+
   /* ---------- Rows ---------- */
   var ICON_OPEN = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 6.5C10 5 7 4.5 3 5v13c4-.5 7 0 9 1.5 2-1.5 5-2 9-1.5V5c-4-.5-7 0-9 1.5z"/><path d="M12 6.5v13"/></svg>';
   function rrow(o){
@@ -1477,6 +1506,32 @@
     return '<div class="rv-readon"><div class="muted small">' + (st.behind ? "Today's done. Catch up by reading on:" : "Today's done. Want to read ahead?") + '</div><div class="chips">' +
       nx.map(function(x){ return '<a class="chip" href="' + esc(bibleUrl(x[0], x[1], 0, 0, "am-" + x[0] + ":" + x[1])) + '">Read ' + esc(chLabel([x])) + '</a><button class="chip" data-act="r-ch" data-k="' + x[0] + ":" + x[1] + '">Mark ' + esc(chLabel([x])) + ' read</button>'; }).join("") + '</div>' +
       (st.behind ? '<button class="link-btn" data-act="r-plan-repace">Or set the pace from today (clears "' + st.behind + ' behind")</button>' : "") + '</div>';
+  }
+
+  var rsOpen = "";
+  function rsCard(r, open){
+    var refs = r.refs || [], other = myUid() === "andrew" ? "bronnia" : "andrew", mine = rsNote(r.id, myUid()), theirs = rsNote(r.id, other);
+    var body = '<div class="rs-row"><a class="btn btn-soft btn-sm" href="' + esc(bibleFindUrl(r.subject, r.id, RS_MAX)) + '">' + ICON_OPEN + ' Search “' + esc(r.subject) + '” in the Bible</a></div>' +
+      '<div class="lbl" style="margin-top:12px">References · ' + refs.length + ' of ' + RS_MAX + '</div>' +
+      (refs.length ? refs.map(function(x, k){ return '<div class="rr"><div class="rr-t"><b>' + esc(refText(x.b, x.c, x.v, x.v2)) + '</b><span>' + esc(personName(x.by) || "") + '</span></div>' +
+        '<a class="rr-open" href="' + esc(bibleUrl(x.b, x.c, x.v, x.v2 !== x.v ? x.v2 : 0, "")) + '" aria-label="Open in Bible">' + ICON_OPEN + '</a>' +
+        '<button class="link-btn" data-act="rs-ref-del" data-id="' + r.id + '" data-k="' + k + '" aria-label="Remove">×</button></div>'; }).join("") : "") +
+      (refs.length < RS_MAX ? '<div class="muted small" style="margin-top:4px">Search, tap a verse (or a few), then <b>Add to subject</b>. Tap <b>Done</b> to bring them back.</div>' : "") +
+      '<label class="rs-check"><input type="checkbox" data-act="rs-min" data-id="' + r.id + '"' + (r.ministry ? " checked" : "") + '><span>Researched the ministry on this' +
+        (r.ministry && r.minBy ? '<br><span class="muted small">' + esc(personName(r.minBy)) + (r.minAt ? ", " + fmtShort(r.minAt) : "") + '</span>' : "") + '</span></label>' +
+      '<div class="fld" style="margin-top:10px"><label>Your impressions / notes</label><textarea class="in" rows="4" data-rs-note="' + r.id + '" placeholder="What stood out, what was ministered…">' + esc(mine ? mine.text : "") + '</textarea></div>' +
+      (theirs && theirs.text ? '<div class="fld"><label>' + esc(personName(other)) + '\'s impressions</label><div class="rs-other">' + esc(theirs.text).replace(/\n/g, "<br>") + '</div></div>' : "") +
+      '<div class="btn-row" style="justify-content:flex-end"><button class="link-btn" data-act="rs-del" data-id="' + r.id + '">Delete subject</button></div>';
+    return '<details class="rs-card" id="rs-' + r.id + '"' + (open ? " open" : "") + '><summary><b>' + esc(r.subject) + '</b><span class="muted small">' + fmtShort(r.date || dayKey(new Date(r.created))) +
+      ' · ' + refs.length + '/' + RS_MAX + (r.ministry ? " · ministry ✓" : "") + '</span></summary><div class="rs-body">' + body + '</div></details>';
+  }
+  function researchHtml(){
+    var list = researches(), cur = list[0];
+    return '<div class="section-label">Subject Research · Family</div><div class="rv-sec glass">' +
+      '<div class="add-row"><input type="text" id="rs-new" placeholder="Subject, e.g. Grace"><button class="btn btn-soft btn-sm" data-act="rs-add">Add</button></div>' +
+      (list.length ? list.slice(0, 1).map(function(r){ return rsCard(r, true); }).join("") +
+        (list.length > 1 ? '<details style="margin-top:10px"><summary class="small muted">Past subjects (' + (list.length - 1) + ')</summary>' + list.slice(1).map(function(r){ return rsCard(r, rsOpen === r.id); }).join("") + '</details>' : "")
+        : '<div class="muted small" style="margin-top:8px">Add the subject being taken up, then search the Bible for references.</div>') + '</div>';
   }
 
   /* ---------- Reading screen ---------- */
@@ -1533,6 +1588,7 @@
     var doneN = SUBJECTS.filter(function(_, i){ return sjDone(i); }).length, next = [];
     SUBJECTS.forEach(function(s, i){ if(!sjDone(i) && next.length < 3) next.push(i); });
     var sjRow = function(i){ var s = SUBJECTS[i], r = parseRefText(s[2]), d = sjDone(i); return rrow({ title:s[1], sub:esc(s[2]) + (d ? ' <span class="muted small">· ' + esc(personName(d.by)) + ", " + fmtShort(d.date) + '</span>' : ""), href:r ? bibleUrl(r.b, r.c, r.v, r.v2, "sj-" + i) : "", done:!!d, act:"r-sj", attrs:'data-i="' + i + '"' }); };
+    html += researchHtml();
     html += '<div class="section-label">Subjects for the boys · Family</div><div class="rv-sec glass"><div class="hb-meta">Bible reading for the young (Bible & Gospel Trust) · <b>' + doneN + '</b> of ' + SUBJECTS.length + ' read</div><div class="bar" style="--ac:#C9971C"><i style="width:' + Math.round(doneN / SUBJECTS.length * 100) + '%"></i></div>' +
       (rdShowAllSj ? (function(){ var h = "", last = ""; SUBJECTS.forEach(function(s, i){ if(s[0] !== last){ h += '<div class="lbl" style="margin-top:14px">' + esc(s[0]) + '</div>'; last = s[0]; } h += sjRow(i); }); return h; })()
         : '<div class="lbl" style="margin-top:12px">Next up</div>' + next.map(sjRow).join("")) +
@@ -1544,15 +1600,18 @@
   /* ---------- Coming back from the Bible app: #done=<rid> ---------- */
   function handleReturn(){
     var h = location.hash; if(!/^#(done=|back)/.test(h)) return;
-    var rid = h.indexOf("#done=") === 0 ? decodeURIComponent(h.slice(6)) : "";
+    var rid = h.indexOf("#done=") === 0 ? decodeURIComponent(h.slice(6)) : "", picks = "";
+    if(rid.indexOf("|") > 0){ picks = rid.slice(rid.indexOf("|") + 1); rid = rid.slice(0, rid.indexOf("|")); }
     history.replaceState(null, "", location.pathname + location.search);
     if(rid === "am"){ tickMorning(true); toast("Morning reading ticked"); }
     else if(/^am-\d+:\d+$/.test(rid)){ var rp = rplan(); if(rp){ var dd = Object.assign({}, rp.done || {}); dd[rid.slice(3)] = dd[rid.slice(3)] || today(); patch(rp, { done:dd }); toast("Chapter ticked"); } }
+    else if(/^rs-/.test(rid)){ var n = rsAddRefs(rid, parsePicks(picks)); toast(n ? n + " reference" + (n > 1 ? "s" : "") + " saved to the subject" : "No new references picked"); rsOpen = rid; }
     else if(rid === "pv"){ readActions["r-proverb"](null, true); }
     else if(/^ps-\d+-\d+$/.test(rid)){ var p = rid.split("-"); tickPsalm(+p[1], +p[2], true); toast("Psalm ticked"); }
     else if(rid === "ex"){ markDone("exercise", true); toast("Exercise ticked"); }
     else if(/^sj-\d+$/.test(rid)){ var i = +rid.slice(3); put(Object.assign({}, get("hh", "sj-" + i) || { type:"subject", id:"sj-" + i, space:"hh", idx:i }, { done:true, date:today(), by:myUid() })); toast("Subject ticked"); }
     if(rid) currentView = rid === "am" || rid === "ex" ? "home" : "reading";
+    if(/^rs-/.test(rid)) setTimeout(function(){ var el = document.getElementById("rs-" + rid); if(el) el.scrollIntoView({ block:"start" }); }, 150);
     return rid;
   }
 
@@ -1576,6 +1635,10 @@
       if(old && !confirm("Start this plan? Your progress on " + old.name + " is cleared.")) return;
       put(Object.assign({ type:"rplan", id:"rplan", preset:k, start:today(), done:{}, order:"canon" }, o)); rdPlanPick = false; render(); toast("Plan started");
     },
+    "rs-add": function(){ var t = $("rs-new").value.trim(); if(!t){ toast("Type the subject"); return; } var id = "rs-" + uid(); put({ type:"research", id:id, space:"hh", subject:t, date:today(), by:myUid(), refs:[], ministry:false }); rsOpen = id; render(); },
+    "rs-ref-del": function(el){ var it = get("hh", el.dataset.id); if(!it) return; var refs = (it.refs || []).slice(); refs.splice(+el.dataset.k, 1); patch(it, { refs:refs }); rsOpen = it.id; render(); },
+    "rs-min": function(el){ var it = get("hh", el.dataset.id); if(!it) return; var on = !it.ministry; patch(it, { ministry:on, minBy:on ? myUid() : "", minAt:on ? today() : "" }); rsOpen = it.id; render(); },
+    "rs-del": function(el){ var it = get("hh", el.dataset.id); if(!it || !confirm("Delete “" + it.subject + "” and its notes?")) return; ["andrew", "bronnia"].forEach(function(u){ var n = rsNote(it.id, u); if(n) del(n); }); del(it); render(); },
     "r-plan-repace": function(){ var p = rplan(); if(!p) return; patch(p, { start:today() }); render(); toast("Pace now runs from today"); },
     "r-plan-change": function(){ rdPlanPick = true; renderReading(); },
     "r-plan-cancel": function(){ rdPlanPick = false; renderReading(); },
@@ -2473,6 +2536,7 @@
     if(el.matches && el.matches('select[data-f="kind"]')){ var m = el.closest("[data-gid]").querySelector("[data-meas]"); if(m) m.style.display = el.value === "measured" ? "" : "none"; }
     if(el.id === "gf-kind"){ $("gf-src-w").style.display = el.value === "milestones" ? "none" : ""; $("gf-nums").style.display = el.value === "milestones" ? "none" : ""; }
     if(el.dataset && el.dataset.gfield) goalFieldSave(el);
+    if(el.dataset && el.dataset.rsNote){ var rid = el.dataset.rsNote, nid = "rn-" + rid + "-" + myUid(), old = get("hh", nid); put(Object.assign({}, old || { type:"rsnote", id:nid, space:"hh", rid:rid, uid:myUid() }, { text:el.value })); toast("Notes saved"); }
     if(el.id === "bud-note"){ var bw = el.dataset.week, bb = budgetItem(bw) || { type:"budget", id:"bud-" + bw, space:"hh", week:bw }; put(Object.assign({}, bb, { note:el.value.trim() })); }
     if(!c) return;
     if(c === "wake") setWake(el.checked);
