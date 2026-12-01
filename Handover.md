@@ -1,7 +1,8 @@
-# Miracle Morning App — Handover
+# Life App — Handover
 
-**Live site:** https://asbfmckay.github.io/life-app/ (was /asm-miracle-morning/ until the v3.1 rename)
+**Live site:** https://asbfmckay.github.io/life-app/ (repo actually renamed on GitHub 23 Nov 2026; the old /asm-miracle-morning/ address no longer works — reinstall the home-screen icon from the new address)
 **Repo:** github.com/asbfmckay/life-app (renamed from asm-miracle-morning; GitHub Pages, served from `main`, repo root). The local folder keeps its old name `asm-miracle-morning`, which is fine.
+**App name:** Life (was Miracle Morning → Miracle Life). "Miracle Morning" is still the name of the morning routine inside the app.
 **API Worker:** `life-api` on your own Cloudflare account (andrew.bronnia@gmail.com, same as Folio/Brighta) → https://life-api.andrew-bronnia.workers.dev
 **Spec:** "Life App — Feature Spec" (Claude Doc). Goals seeded from "Andrew's Miracle Morning — Goals, Affirmations & Visualisations".
 **Local folder:** `App Projects\Miracle Morning App`
@@ -16,10 +17,21 @@ Miracle Morning App\
     worker\worker.js, worker\wrangler.toml   ← the API Worker (deployed separately, see below)
 ```
 
-## Where we are: All 5 spec phases built — v3.9.0 (10 Nov 2026). Waiting on Andrew's testing and feedback (last checked 11 Nov 2026). Brighta status to be linked once Brighta is live.
+## Where we are: All 5 spec phases built — v3.10.0 (1 Dec 2026). Waiting on Andrew's testing and feedback (last checked 27 Nov 2026). Brighta status to be linked once Brighta is live.
+
+### v3.10.0 (1 Dec 2026) — goals in Visualisation; step out and resume the morning
+- Visualisation step now lists **Your goals** under the area visualisations (shared + yours): title, progress, due date, pace, and the "why". **Open Goals** steps out to the Goals tab.
+- The **×** in the morning session no longer ends it: it pauses and steps out to the app. A bar above the tabs shows **Resume morning · Step n of 6 · <step>** and **End**; the Start button reads "Resume my morning". Leaving the app or reloading keeps it (saved state now includes `hidden`; kept up to 12 hours, was 3). End asks to confirm; steps already done stay ticked.
+- Affirmations are edited in the app: Goals tab → **Edit** on the Anchor affirmation, or **Vision & affirmation** beside each area. Settings → Affirmations toggles the old character affirmations.
+
+### Status check (27 Nov 2026)
+- Live: v3.9.0 pushed to the `life-app` repo and working. Holy Bible App 1.8.0 (Add to subject) pushed.
+- Bronnia: same link, signs in with her own PIN. Both PINs were reset by Andrew on 23 Nov (`npx wrangler secret put PIN_ANDREW` / `PIN_BRONNIA`).
+- **Worker still to deploy:** /health showed `version 3.1.0` on 23 Nov, so the Health & Fitness link (`/hf/summary`, v3.5.0) isn't live yet. To switch it on: set `LIFE_READ_KEY` on the Health & Fitness worker and `HF_READ_KEY` on life-api to the same value, then `npx wrangler deploy` in `asm-miracle-morning\worker`. Check /health shows 3.5.0.
+- Subject box placeholder is just "Subject" (church wording and example removed at Andrew's request).
 
 ### v3.9.0 (23 Nov 2026) — Subject Research (Reading)
-- New **Subject Research · Family** section on the Reading screen (shared, household space). Type the subject being taken up at church → Add. Each subject has: **Search "<subject>" in the Bible** (opens the Bible app's search in pick mode), up to **3 references**, a **Researched the ministry on this** tick (shows who and when), and **impressions/notes** for each person (yours editable, the other person's shown read-only).
+- New **Subject Research · Family** section on the Reading screen (shared, household space). Type the subject → Add. Each subject has: **Search "<subject>" in the Bible** (opens the Bible app's search in pick mode), up to **3 references**, a **Researched the ministry on this** tick (shows who and when), and **impressions/notes** for each person (yours editable, the other person's shown read-only).
 - Items: `research` (`rs-<id>` in hh: subject, date, by, refs [{b,c,v,v2,by}], ministry, minBy, minAt) and `rsnote` (`rn-<rsId>-<uid>` in hh: text). Newest subject open at the top; older ones under "Past subjects".
 - Bible link: `?ret=…&rid=rs-<id>&find=<subject>&pick=3`. In the Bible app (1.8.0) tap verses → **Add to subject** → Done returns `#done=rs-<id>|b.c.v.v2,…`; `handleReturn` saves them (no duplicates, max 3) and scrolls to the subject.
 

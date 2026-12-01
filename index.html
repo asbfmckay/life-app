@@ -1528,7 +1528,7 @@
   function researchHtml(){
     var list = researches(), cur = list[0];
     return '<div class="section-label">Subject Research · Family</div><div class="rv-sec glass">' +
-      '<div class="add-row"><input type="text" id="rs-new" placeholder="Subject, e.g. Grace"><button class="btn btn-soft btn-sm" data-act="rs-add">Add</button></div>' +
+      '<div class="add-row"><input type="text" id="rs-new" placeholder="Subject"><button class="btn btn-soft btn-sm" data-act="rs-add">Add</button></div>' +
       (list.length ? list.slice(0, 1).map(function(r){ return rsCard(r, true); }).join("") +
         (list.length > 1 ? '<details style="margin-top:10px"><summary class="small muted">Past subjects (' + (list.length - 1) + ')</summary>' + list.slice(1).map(function(r){ return rsCard(r, rsOpen === r.id); }).join("") + '</details>' : "")
         : '<div class="muted small" style="margin-top:8px">Add the subject being taken up, then search the Bible for references.</div>') + '</div>';
