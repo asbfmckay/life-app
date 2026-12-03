@@ -417,7 +417,22 @@
   .g-legend i{ display:inline-block; width:14px; height:3px; border-radius:2px; vertical-align:middle; margin-right:5px; }
   .g-legend i.dash{ background:repeating-linear-gradient(90deg, #ABA59C 0 4px, transparent 4px 7px); }
   .rv-goal{ padding:10px 0; border-top:1px solid var(--line); } .rv-goal:first-of-type{ border-top:none; }
-  .rs-card{ border-top:1px solid var(--line, rgba(0,0,0,.07)); margin-top:12px; padding-top:10px; } .rs-card summary{ list-style:none; cursor:pointer; display:flex; justify-content:space-between; align-items:baseline; gap:10px; } .rs-card summary::-webkit-details-marker{ display:none; } .rs-card summary b{ font-weight:500; font-size:16px; } .rs-body{ padding-top:10px; } .rs-row .btn{ display:inline-flex; align-items:center; gap:8px; text-decoration:none; } .rs-row svg{ width:18px; height:18px; } .rs-check{ display:flex; align-items:center; gap:10px; margin-top:12px; font-size:14.5px; } .rs-check input{ width:20px; height:20px; accent-color:var(--ink, #2b2a26); } .rs-other{ font-size:14px; font-weight:300; line-height:1.5; padding:10px 12px; border-radius:12px; background:rgba(0,0,0,.035); }
+  #resume-bar{ position:fixed; left:50%; transform:translateX(-50%); bottom:calc(var(--tabbar-h) + var(--safe-b) + 12px); z-index:40; display:flex; gap:6px; align-items:center; padding:6px; border-radius:999px; background:rgba(38,36,31,.94); box-shadow:0 10px 30px rgba(0,0,0,.25); width:max-content; max-width:calc(100% - 32px); }
+#resume-bar button{ border:none; font:inherit; cursor:pointer; border-radius:999px; }
+#resume-bar .rb-go{ display:flex; align-items:center; gap:10px; background:#E8CB78; color:#26241F; padding:8px 16px 8px 12px; text-align:left; }
+#resume-bar .rb-go svg{ width:18px; height:18px; flex-shrink:0; }
+#resume-bar .rb-go span{ display:flex; flex-direction:column; font-weight:600; font-size:14px; line-height:1.2; }
+#resume-bar .rb-go small{ font-weight:400; font-size:12px; opacity:.75; }
+#resume-bar .rb-end{ background:transparent; color:#ddd; padding:10px 14px; font-size:13px; }
+.s-goals{ margin-top:18px; text-align:left; }
+.s-goals-h{ display:flex; justify-content:space-between; align-items:center; font-size:12px; letter-spacing:.14em; text-transform:uppercase; color:var(--ink-dim); margin:0 4px 8px; }
+.s-goals-h .link-btn{ letter-spacing:0; text-transform:none; font-size:13.5px; }
+.s-goal{ display:flex; gap:10px; align-items:flex-start; padding:12px 14px; border-radius:16px; margin-bottom:8px; }
+.s-goal .dot{ width:9px; height:9px; border-radius:50%; margin-top:6px; flex-shrink:0; }
+.s-goal b{ display:block; font-weight:500; font-size:15px; line-height:1.3; }
+.s-goal span{ display:flex; flex-wrap:wrap; align-items:center; gap:6px; font-size:12.5px; color:var(--ink-dim); margin-top:3px; }
+.s-goal em{ display:block; font-style:normal; font-size:13px; font-weight:300; margin-top:4px; color:var(--ink-dim); }
+.rs-card{ border-top:1px solid var(--line, rgba(0,0,0,.07)); margin-top:12px; padding-top:10px; } .rs-card summary{ list-style:none; cursor:pointer; display:flex; justify-content:space-between; align-items:baseline; gap:10px; } .rs-card summary::-webkit-details-marker{ display:none; } .rs-card summary b{ font-weight:500; font-size:16px; } .rs-body{ padding-top:10px; } .rs-row .btn{ display:inline-flex; align-items:center; gap:8px; text-decoration:none; } .rs-row svg{ width:18px; height:18px; } .rs-check{ display:flex; align-items:center; gap:10px; margin-top:12px; font-size:14.5px; } .rs-check input{ width:20px; height:20px; accent-color:var(--ink, #2b2a26); } .rs-other{ font-size:14px; font-weight:300; line-height:1.5; padding:10px 12px; border-radius:12px; background:rgba(0,0,0,.035); }
 .rv-readon{ margin-top:14px; padding-top:12px; border-top:1px solid var(--line, rgba(0,0,0,.07)); } .rv-readon .chips{ margin:8px 0 6px; } a.chip{ text-decoration:none; color:inherit; display:inline-flex; align-items:center; }
 .rv-gt{ font-weight:500; font-size:15.5px; line-height:1.3; }
   .rv-gm{ display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-top:3px; font-size:13px; color:var(--ink-dim); font-weight:300; }
@@ -606,6 +621,7 @@
   </div>
 </section>
 
+<div id="resume-bar" style="display:none"></div>
 <div id="sheet-bg"></div>
 <div id="sheet" role="dialog" aria-modal="true"></div>
 <div class="toast" id="toast"></div>
@@ -613,7 +629,7 @@
 <script>
 (function(){
   "use strict";
-  var APP_VERSION = "3.9.0";
+  var APP_VERSION = "3.10.1";
   // The API Worker (Cloudflare). Change in Settings → Account if it ever moves.
   var DEFAULT_API = "https://life-api.andrew-bronnia.workers.dev";
 
@@ -1685,7 +1701,7 @@
       var c = 0; goalLogs(g.id).forEach(function(l){ c += +l.v || 0; pts.push([l.d, c]); });
     } else if(g.kind === "measure"){
       goalLogs(g.id).forEach(function(l){ if(num(l.v) != null) pts.push([l.d, +l.v]); });
-      if(g.source === "hf") pts = pts.concat(hfTrend()).sort(function(a, b){ return a[0].localeCompare(b[0]); });
+      if(g.source === "hf") pts = pts.concat(hfWeights()).sort(function(a, b){ return a[0].localeCompare(b[0]); });
     } else {
       var n = 0; goalMs(g.id).filter(function(m){ return m.done && m.doneAt; }).map(function(m){ return m.doneAt; }).sort().forEach(function(d){ n++; pts.push([d, n]); });
     }
@@ -1805,7 +1821,7 @@
     var ms = goalMs(g.id), tasks = goalTasks(g.id), hs = goalHabits(g.id), logs = goalLogs(g.id).slice().reverse(), mon = mondayOf();
     var auto = g.kind !== "milestones" && g.source && g.source !== "manual";
     var upd = "";
-    if(auto) upd = '<div class="muted small">Updates itself from the ' + ({ nt:"Reading tab (morning plan)", subjects:"Reading tab (Subjects for the boys)", wb:"Reading tab (White Book)", hf:"Health & Fitness app (7-day trend weight)" }[g.source] || "app") + '.</div>';
+    if(auto) upd = '<div class="muted small">Updates itself from the ' + ({ nt:"Reading tab (morning plan)", subjects:"Reading tab (Subjects for the boys)", wb:"Reading tab (White Book)", hf:"Health & Fitness app (your weigh-ins)" }[g.source] || "app") + '.</div>';
     else if(g.kind === "count") upd = '<div class="add-row"><input type="text" id="gl-note" placeholder="Note (optional)"><input type="date" id="gl-date" value="' + today() + '" max="' + today() + '"><button class="btn btn-ink btn-sm" data-act="g-log" data-id="' + g.id + '">+1</button></div>';
     else if(g.kind === "measure") upd = '<div class="add-row"><input type="number" class="in" step="any" id="gl-val" placeholder="' + esc(g.unit || "Value") + '" inputmode="decimal"><input type="date" id="gl-date" value="' + today() + '" max="' + today() + '"><button class="btn btn-ink btn-sm" data-act="g-log" data-id="' + g.id + '">Save</button></div>';
     var html = '<button class="link-btn back" data-act="g-close">‹ Goals</button>' +
@@ -2008,16 +2024,44 @@
      - show a Health line on Today and today's workout in the Exercise step. */
   var HF_DEFAULT = "https://asbfmckay.github.io/health-fitness/";
   var HF_AUTO = { "hf-train":"Health & Fitness — a workout logged", "hf-weigh":"Health & Fitness — a weigh-in", "hf-food":"Health & Fitness — food logged" };
-  var hfData = lsJSON("life_hf", null), hfBusy = false, hfLast = 0;
+  var hfServer = lsJSON("life_hf", null), hfData = null, hfBusy = false, hfLast = 0;
+  // Health & Fitness is on the same website (asbfmckay.github.io), so on this phone its log can be read
+  // straight from storage: weigh-ins (results-log), workouts (session-log), food (fitness-<date>).
+  // Merged with the server summary (other devices), newest data wins per day.
+  function hfLocal(){
+    var arr = function(k){ try{ var v = JSON.parse(localStorage.getItem(k) || "null"); return Array.isArray(v) ? v : (v && typeof v === "object" ? Object.keys(v).map(function(x){ return v[x]; }) : []); }catch(e){ return []; } };
+    var weights = arr("results-log").filter(function(e){ return e && e.date && e.weight != null && !isNaN(+e.weight); }).map(function(e){ return { date:String(e.date).slice(0, 10), kg:+e.weight }; });
+    var sessions = arr("session-log").filter(function(e){ return e && e.date; }).map(function(e){ return { date:String(e.date).slice(0, 10), type:e.type || "", min:Math.round((e.durationSec || 0) / 60), label:e.label || "" }; });
+    var food = [];
+    try{ for(var i = 0; i < localStorage.length; i++){ var k = localStorage.key(i); if(k && /^fitness-\d{4}-\d{2}-\d{2}$/.test(k)){ var d = JSON.parse(localStorage.getItem(k) || "null"); if(d && d.kcalIn != null) food.push({ date:k.slice(8), kcal:d.kcalIn }); } } }catch(e){}
+    var targets = null; try{ targets = JSON.parse(localStorage.getItem("targets") || "null"); }catch(e){}
+    return (weights.length || sessions.length || food.length) ? { weights:weights, sessions:sessions, food:food, targets:targets || {} } : null;
+  }
+  function hfMerge(){
+    var a = hfServer, b = hfLocal(); if(!a && !b){ hfData = null; return; }
+    var byDate = function(x, y, f){ var m = {}; (x || []).concat(y || []).forEach(function(e){ m[f(e)] = e; }); return Object.keys(m).sort().map(function(k){ return m[k]; }); };
+    hfData = {
+      weights: byDate(a && a.weights, b && b.weights, function(e){ return e.date; }),
+      sessions: byDate(a && a.sessions, b && b.sessions, function(e){ return e.date + "|" + e.type + "|" + e.min; }),
+      food: byDate(a && a.food, b && b.food, function(e){ return e.date; }),
+      today: a && a.today || null,
+      targets: Object.assign({}, a && a.targets || {}, b && b.targets || {})
+    };
+  }
+  hfMerge();
   function hfOn(){ return signedIn() && myUid() === "andrew"; }
   function hfBase(){ return (prefs().hfUrl || HF_DEFAULT).replace(/\/?$/, "/"); }
   function hfUrl(page, rid){ return hfBase() + "?ret=" + encodeURIComponent(location.origin + location.pathname) + (rid ? "&rid=" + rid : "") + "#" + page; }
   function hfFetch(force){
     if(!hfOn() || hfBusy) return; if(!force && Date.now() - hfLast < 10 * 60000) return;
     hfBusy = true; hfLast = Date.now();
-    api("/hf/summary").then(function(d){ hfBusy = false; hfData = d; lsSet("life_hf", JSON.stringify(d)); hfLinkOnce(); hfApply(); softRender(); },
-      function(e){ hfBusy = false; hfData = hfData || null; if(e.status !== 403) console.warn("H&F:", e.message); });
+    api("/hf/summary").then(function(d){ hfBusy = false; hfServer = d; lsSet("life_hf", JSON.stringify(d)); hfMerge(); hfLinkOnce(); hfApply(); softRender(); },
+      function(e){ hfBusy = false; hfLocalApply(); if(e.status !== 403 && e.status !== 404) console.warn("H&F:", e.message); });
   }
+  // Use what's on this phone even when the server link isn't there.
+  function hfLocalApply(){ hfMerge(); if(hfData){ hfLinkOnce(); hfApply(); softRender(); } }
+  // Actual weigh-ins, as logged in Health & Fitness (one per day, the last one that day)
+  function hfWeights(){ return ((hfData && hfData.weights) || []).map(function(w){ return [w.date, Math.round(w.kg * 10) / 10]; }); }
   // 7-day trend weight at each weigh-in (average of the weigh-ins in the 7 days up to it)
   function hfTrend(){
     var w = (hfData && hfData.weights) || [];
@@ -2042,10 +2086,10 @@
   }
   // One-off: point the weight goal and its three habits at Health & Fitness.
   function hfLinkOnce(){
-    if(!hfOn() || lsGet("life_hf_linked")) return;
+    if(!hfOn() || !hfData || lsGet("life_hf_linked2")) return;
     var g = goalById("g2-weight"); if(g && (g.source || "manual") === "manual") patch(g, { source:"hf" });
     [["hb-g2-weight-1", "hf-train"], ["hb-g2-weight-2", "hf-weigh"], ["hb-g2-weight-3", "hf-food"]].forEach(function(x){ var h = get("hh", x[0]); if(h && !h.auto) patch(h, { auto:x[1] }); });
-    lsSet("life_hf_linked", "1");
+    lsSet("life_hf_linked2", "1");
   }
   // Today's session from the Health & Fitness app's week plan (Saturday-to-Friday weeks, stored as
   // "plan-<Saturday>" on this same website, so it can be read directly).
@@ -2063,14 +2107,14 @@
     var el = $("today-health"); if(!el) return;
     if(!hfOn() || !hfData){ el.style.display = "none"; return; }
     el.style.display = "";
-    var tr = hfTrend(), last = tr.length ? tr[tr.length - 1] : null, g = goalById("g2-weight"), t = today(), tg = hfData.targets || {};
+    var tr = hfWeights(), last = tr.length ? tr[tr.length - 1] : null, g = goalById("g2-weight"), t = today(), tg = hfData.targets || {};
     var food = (hfData.food || []).filter(function(f){ return f.date === t; })[0];
     var steps = hfData.today && hfData.today.date === t ? hfData.today.steps : null;
     var mon = mondayOf(), wk = (hfData.sessions || []).filter(function(s){ return s.date >= mon && s.min >= 5; }).length;
     var pace = g ? goalPace(g) : null;
     el.innerHTML = '<div class="th-head"><b>Health</b><a class="link-btn" href="' + esc(hfUrl("hf", "")) + '">Open Health & Fitness</a></div>' +
       '<div class="hf-grid">' +
-      '<div><span>Trend weight</span><b>' + (last ? last[1] + "kg" : "–") + '</b><small>' + (pace && pace.txt ? esc(pace.txt) : "goal 85kg") + '</small></div>' +
+      '<div><span>Weight</span><b>' + (last ? last[1] + "kg" : "–") + '</b><small>' + (pace && pace.txt ? esc(pace.txt) : "goal 85kg") + '</small></div>' +
       '<div><span>Workouts</span><b>' + wk + '<em>/4</em></b><small>this week</small></div>' +
       '<div><span>Food</span><b>' + (food ? Math.round(food.kcal).toLocaleString("en-AU") : "–") + '</b><small>of ' + (tg.kcalIn || 2000).toLocaleString("en-AU") + ' cal</small></div>' +
       '<div><span>Steps</span><b>' + (steps != null ? Math.round(steps).toLocaleString("en-AU") : "–") + '</b><small>of ' + (tg.steps || 10000).toLocaleString("en-AU") + '</small></div>' +
@@ -2266,6 +2310,14 @@
   }
   function visualBlocks(){ return myAreas().filter(function(a){ return !a.anchor && av(a).visualisation; }).map(function(a){ return { name:a.name, visualisation:av(a).visualisation }; }); }
 
+  // Visualisation: your goals (shared + your own), to picture each one done.
+  function visGoalsHtml(){
+    var gs = typeof goals === "function" ? goals() : []; if(!gs.length) return "";
+    return '<div class="s-goals"><div class="s-goals-h"><span>Your goals</span><button class="link-btn" data-act="s-to-goals">Open Goals</button></div>' +
+      gs.map(function(g){ var pr = goalProgress(g), st = goalPace(g), a = areaOf(g);
+        return '<div class="s-goal glass"><span class="dot" style="background:' + esc(a.color || "#6753A6") + '"></span><div><b>' + esc(g.title) + '</b>' +
+          '<span>' + esc(pr.label) + (g.due ? " · by " + fmtShort(g.due) : "") + ' ' + pacePill(st) + '</span>' + (g.why ? '<em>' + esc(g.why) + '</em>' : "") + '</div></div>'; }).join("") + '</div>';
+  }
   var session = null;
   function startSession(planKey, resuming){
     if(!resuming) clearSess();
@@ -2306,6 +2358,7 @@
       var vs = visualBlocks();
       html += vs.length ? '<div class="small muted" id="vis-step" style="margin-top:12px"></div><div class="s-vis">' + vs.map(function(a, k){ return '<div class="glass" data-vis="' + k + '"><h4>' + esc(a.name) + '</h4><p>' + esc(a.visualisation) + '</p></div>'; }).join("") + '</div>'
         : '<div class="s-instr">'+esc(s.instructions)+'</div>';
+      html += visGoalsHtml();
     } else if(s.type === "reading"){
       html += readingStepHtml();
     } else if(s.type === "scribe"){
@@ -2328,13 +2381,35 @@
   var SESS_KEY = "life_session", mySaveAt = 0;
   function saveSess(){
     if(!session) return; mySaveAt = Date.now();
-    lsSet(SESS_KEY, JSON.stringify({ planKey:session.planKey, index:session.index, endTs:session.endTs, remainingMs:session.remainingMs, paused:session.paused, saved:session.saved, startMs:session.startMs, at:Date.now() }));
+    lsSet(SESS_KEY, JSON.stringify({ planKey:session.planKey, index:session.index, endTs:session.endTs, remainingMs:session.remainingMs, paused:session.paused, hidden:!!session.hidden, saved:session.saved, startMs:session.startMs, at:Date.now() }));
+  }
+  // Step out of the routine (it pauses) and use the rest of the app; a bar brings you back.
+  function hideSession(quiet){
+    if(!session) return;
+    if(!session.paused) setPaused(true);
+    session.hidden = true; saveSess();
+    $("session").classList.remove("active"); document.body.style.overflow = "";
+    renderResumeBar();
+  }
+  function showSession(){
+    if(!session) return;
+    session.hidden = false; saveSess();
+    var el = $("session"); el.classList.add("active"); document.body.style.overflow = "hidden";
+    renderResumeBar(); sRender();
+  }
+  function renderResumeBar(){
+    var b = $("resume-bar"); if(!b) return;
+    if(!session || !session.hidden){ b.style.display = "none"; var lbl = $("start-label"); if(lbl && !session) lbl.textContent = "Start my morning"; return; }
+    var s = session.steps[session.index];
+    b.innerHTML = '<button class="rb-go" data-act="s-resume"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15l13-7.5z"/></svg><span>Resume morning<small>Step ' + (session.index + 1) + ' of ' + session.steps.length + ' · ' + esc(s.name) + '</small></span></button><button class="rb-end" data-act="s-end">End</button>';
+    b.style.display = "";
+    var lbl = $("start-label"); if(lbl) lbl.textContent = "Resume my morning";
   }
   function clearSess(){ try{ localStorage.removeItem(SESS_KEY); }catch(e){} }
   function resumeSession(rid){
     if(session) return false;
     var o = null; try{ o = JSON.parse(lsGet(SESS_KEY) || "null"); }catch(e){}
-    if(!o || Date.now() - (o.at || 0) > 3 * 3600000){ clearSess(); return false; }
+    if(!o || Date.now() - (o.at || 0) > 12 * 3600000){ clearSess(); return false; }
     var steps = getSteps(o.planKey); if(!steps.length || o.index >= steps.length){ clearSess(); return false; }
     var rem = o.paused ? o.remainingMs : Math.max(0, o.endTs - Date.now());
     startSession(o.planKey, true);
@@ -2345,6 +2420,7 @@
     session.saved[o.index] = rem > 0 ? rem : 1;
     showStep(o.index);
     if(!o.paused) setPaused(false);
+    if(o.hidden && !rid) hideSession(true);
     return true;
   }
   function setPaused(p){
@@ -2408,7 +2484,7 @@
   $("s-next").onclick = function(){ if(!session || session.advancing) return; leaveStep(); playChime("soft"); buzz(25); showStep(session.index+1); };
   $("s-back").onclick = function(){ if(!session || session.index === 0) return; leaveStep(); playChime("soft"); buzz(25); showStep(session.index-1); };
   $("s-restart").onclick = function(){ if(!session) return; session.saved[session.index] = null; buzz(25); showStep(session.index); toast("Step restarted"); };
-  $("s-close").onclick = function(){ if(session && !$("session").classList.contains("finished") && !confirm("End this session?")) return; endSession(); };
+  $("s-close").onclick = function(){ if(!session) return; if($("session").classList.contains("finished")){ endSession(); return; } hideSession(); showView(currentView || "home"); };
   $("s-sound").onclick = function(){ setSound(!getSound()); renderSoundBtn(); toast(getSound() ? "Sound on" : "Sound off"); };
   $("s-wake").onclick = function(){ setWake(!getWakePref()); };
   function renderSoundBtn(){ $("s-sound").innerHTML = getSound() ? ICON_SOUND_ON : ICON_SOUND_OFF; }
@@ -2435,7 +2511,7 @@
   }
   function endSession(){
     if(session && session.tickH) clearInterval(session.tickH);
-    session = null; clearSess();
+    session = null; clearSess(); renderResumeBar();
     $("session").classList.remove("active","finished","is-paused");
     document.body.style.overflow = "";
     showView("home");
@@ -2522,7 +2598,11 @@
     "install": function(){ if(!installEvt) return; installEvt.prompt(); installEvt.userChoice.then(function(){ installEvt = null; renderInstall(); }); },
     "sheet-close": function(){ closeSheet(); }
   };
-  Object.assign(actions, readActions, goalActions, reviewActions);
+  Object.assign(actions, readActions, goalActions, reviewActions, {
+    "s-resume": function(){ showSession(); },
+    "s-end": function(){ if(confirm("End this morning's session? Steps you've done stay ticked.")) endSession(); },
+    "s-to-goals": function(){ hideSession(); showView("goals"); window.scrollTo(0, 0); }
+  });
   (function(){ var f = actions["hb-today"]; actions["hb-today"] = function(el){ f(el); if(currentView !== "home") render(); }; })();
   document.addEventListener("click", function(e){
     var el = e.target.closest("[data-act]"); if(!el) return;
@@ -2550,7 +2630,7 @@
   document.addEventListener("input", function(e){ var box = e.target.closest && e.target.closest(".s-scribe"); if(box && e.target.dataset.sc) scribeSave(box); });
   document.querySelectorAll("#tabbar button").forEach(function(b){ b.addEventListener("click", function(){ rvWeek = null; showView(b.dataset.view); }); });
   $("btn-settings").addEventListener("click", function(){ showView("more"); });
-  $("btn-start").addEventListener("click", function(){ startSession(getPlanKey()); });
+  $("btn-start").addEventListener("click", function(){ if(session && session.hidden) showSession(); else startSession(getPlanKey()); });
   window.addEventListener("online", function(){ if(signedIn()) sync(); });
   window.addEventListener("pagehide", persistNow);
 
@@ -2578,7 +2658,8 @@
     if(!o){ if(!$("session").classList.contains("finished")) endSession(); return; }
     if(o.at > mySaveAt + 500){ clearInterval(session.tickH); session = null; resumeSession(""); }
   }
-  document.addEventListener("visibilitychange", function(){ if(document.visibilityState === "visible"){ adoptSess(); checkNote(); } });
+  document.addEventListener("visibilitychange", function(){ if(document.visibilityState === "visible"){ adoptSess(); checkNote(); if(signedIn()) hfLocalApply(); } });
+  if(signedIn()) hfLocalApply();
   window.addEventListener("storage", function(e){ if(e.key === "life_return" && e.newValue) checkNote(); });
   setInterval(function(){ if(currentView === "home" && !session) renderTodayReading(); }, 5 * 60000);
   syncWake();

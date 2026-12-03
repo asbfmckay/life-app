@@ -17,7 +17,12 @@ Miracle Morning App\
     worker\worker.js, worker\wrangler.toml   ← the API Worker (deployed separately, see below)
 ```
 
-## Where we are: All 5 spec phases built — v3.10.0 (1 Dec 2026). Waiting on Andrew's testing and feedback (last checked 27 Nov 2026). Brighta status to be linked once Brighta is live.
+## Where we are: All 5 spec phases built — v3.10.1 (4 Dec 2026). Waiting on Andrew's testing and feedback (last checked 27 Nov 2026). Brighta status to be linked once Brighta is live.
+
+### v3.10.1 (4 Dec 2026) — weight goal uses your actual weigh-ins
+- The weight goal and the Today Health card now use your **actual logged weigh-ins** from Health & Fitness (was the 7-day trend).
+- No server needed on your phone: Health & Fitness is on the same website, so the Life App reads its log straight from storage (`results-log` weigh-ins, `session-log` workouts, `fitness-<date>` food, `targets`). It's merged with the server summary (`/hf/summary`) when that's deployed, which adds weigh-ins from other devices. Refreshes on opening and whenever you come back to the app.
+- The goal is switched to "Updates from Health & Fitness" automatically the first time data is found (flag `life_hf_linked2`), along with the Train / Weigh in / Log food habits ticking themselves.
 
 ### v3.10.0 (1 Dec 2026) — goals in Visualisation; step out and resume the morning
 - Visualisation step now lists **Your goals** under the area visualisations (shared + yours): title, progress, due date, pace, and the "why". **Open Goals** steps out to the Goals tab.
