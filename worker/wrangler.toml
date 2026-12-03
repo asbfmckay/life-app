@@ -8,7 +8,7 @@ compatibility_date = "2026-09-01"
 # Run once: npx wrangler kv namespace create DB   — then paste the id it prints here.
 [[kv_namespaces]]
 binding = "DB"
-id = "REPLACE_WITH_KV_ID"
+id = "2762b00d622341ac87fd459ae4949c2e"
 
 [vars]
 # Where the app is served from (no trailing slash). Add more, comma-separated, if the address changes.
