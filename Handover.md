@@ -5,11 +5,11 @@
 **App name:** Life (was Miracle Morning → Miracle Life). "Miracle Morning" is still the name of the morning routine inside the app.
 **API Worker:** `life-api` on your own Cloudflare account (andrew.bronnia@gmail.com, same as Folio/Brighta) → https://life-api.andrew-bronnia.workers.dev
 **Spec:** "Life App — Feature Spec" (Claude Doc). Goals seeded from "Andrew's Miracle Morning — Goals, Affirmations & Visualisations".
-**Local folder:** `App Projects\Miracle Morning App`
+**Local folder:** `App Projects\Life App` (renamed from Miracle Morning App, Dec 2026)
 
 ## Folder layout
 ```
-Miracle Morning App\
+Life App\
   Handover.md            ← this file
   new-build\             ← working copy of the latest files (also copied into the repo)
   asm-miracle-morning\   ← the GitHub repo (GitHub Desktop)
@@ -17,7 +17,16 @@ Miracle Morning App\
     worker\worker.js, worker\wrangler.toml   ← the API Worker (deployed separately, see below)
 ```
 
-## Where we are: All 5 spec phases built — v3.10.1 (4 Dec 2026). Waiting on Andrew's testing and feedback (last checked 27 Nov 2026). Brighta status to be linked once Brighta is live.
+## Where we are: All 5 spec phases built — v3.11.0 (4 Dec 2026). Waiting on Andrew's testing and feedback (last checked 27 Nov 2026). Brighta status to be linked once Brighta is live.
+
+### Worker data store (4 Dec 2026)
+- life-api's KV namespace is **DB, id `2762b00d622341ac87fd459ae4949c2e`**. `wrangler.toml` had been overwritten with the placeholder, which blocked the v3.5.0 deploy. Never put the placeholder back or run `kv namespace create` (it would point the app at an empty store). When updating worker files, keep the user's `wrangler.toml`.
+
+### v3.11.0 (4 Dec 2026) — White Books: coming up, switch, edit
+- Add a White Book as **Add to coming up** (not started) or **Start reading now**. Coming up lists them in number order with a **Start** button.
+- More than one on the go: chips at the top switch which is current (shown on Today and in the morning session). Current = latest `curAt`, else latest start.
+- Every White Book can be edited (tap its name, or **Edit** under the current one): number, pages, first page, 1 or 2 weeks, start date, read up to page. **Mark finished** closes one off early (`closed:true`); **Reopen** and **Delete** in the edit sheet.
+- Fields on `wb`: `status` ("upcoming" or empty), `curAt`, `closed`, `closedAt`. Coming-up books have no start date, so they don't count against the White Book goal until started.
 
 ### v3.10.1 (4 Dec 2026) — weight goal uses your actual weigh-ins
 - The weight goal and the Today Health card now use your **actual logged weigh-ins** from Health & Fitness (was the 7-day trend).

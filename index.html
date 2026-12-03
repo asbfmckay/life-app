@@ -432,6 +432,7 @@
 .s-goal b{ display:block; font-weight:500; font-size:15px; line-height:1.3; }
 .s-goal span{ display:flex; flex-wrap:wrap; align-items:center; gap:6px; font-size:12.5px; color:var(--ink-dim); margin-top:3px; }
 .s-goal em{ display:block; font-style:normal; font-size:13px; font-weight:300; margin-top:4px; color:var(--ink-dim); }
+.wb-name{ text-decoration:none; color:inherit; font-size:15px; text-align:left; } .wb-name:hover{ text-decoration:underline; }
 .rs-card{ border-top:1px solid var(--line, rgba(0,0,0,.07)); margin-top:12px; padding-top:10px; } .rs-card summary{ list-style:none; cursor:pointer; display:flex; justify-content:space-between; align-items:baseline; gap:10px; } .rs-card summary::-webkit-details-marker{ display:none; } .rs-card summary b{ font-weight:500; font-size:16px; } .rs-body{ padding-top:10px; } .rs-row .btn{ display:inline-flex; align-items:center; gap:8px; text-decoration:none; } .rs-row svg{ width:18px; height:18px; } .rs-check{ display:flex; align-items:center; gap:10px; margin-top:12px; font-size:14.5px; } .rs-check input{ width:20px; height:20px; accent-color:var(--ink, #2b2a26); } .rs-other{ font-size:14px; font-weight:300; line-height:1.5; padding:10px 12px; border-radius:12px; background:rgba(0,0,0,.035); }
 .rv-readon{ margin-top:14px; padding-top:12px; border-top:1px solid var(--line, rgba(0,0,0,.07)); } .rv-readon .chips{ margin:8px 0 6px; } a.chip{ text-decoration:none; color:inherit; display:inline-flex; align-items:center; }
 .rv-gt{ font-weight:500; font-size:15.5px; line-height:1.3; }
@@ -629,7 +630,7 @@
 <script>
 (function(){
   "use strict";
-  var APP_VERSION = "3.10.1";
+  var APP_VERSION = "3.11.0";
   // The API Worker (Cloudflare). Change in Settings → Account if it ever moves.
   var DEFAULT_API = "https://life-api.andrew-bronnia.workers.dev";
 
@@ -1446,10 +1447,15 @@
 
   /* ---------- White Book (personal) ---------- */
   function wbs(){ return all("wb", mySpace()).sort(function(a, b){ return (b.start || "").localeCompare(a.start || "") || (b.created || 0) - (a.created || 0); }); }
-  function wbActive(){ return wbs().filter(function(w){ return (w.readTo || 0) < w.pages; })[0] || null; }
+  // A White Book is "coming up" (status upcoming, not started), "reading", or finished (read to the end or closed off).
+  // You can be reading more than one; the current one (latest curAt, else latest start) is shown on Today.
+  function wbDone(w){ return !!w.closed || (w.readTo || 0) >= w.pages; }
+  function wbReading(){ return wbs().filter(function(w){ return w.status !== "upcoming" && !wbDone(w); }).sort(function(a, b){ return (b.curAt || 0) - (a.curAt || 0) || (b.start || "").localeCompare(a.start || ""); }); }
+  function wbUpcoming(){ return wbs().filter(function(w){ return w.status === "upcoming"; }).sort(function(a, b){ return String(a.num).localeCompare(String(b.num), undefined, { numeric:true }); }); }
+  function wbActive(){ return wbReading()[0] || null; }
   function wbToday(w){
     var log = (w.log || {})[today()]; if(log) return { from:log[0], to:log[1], done:true };
-    var end = dayKey(addDays(parseDay(w.start), (w.days || 7) - 1)), left = Math.max(1, daysBetween(today(), end) + 1);
+    var end = dayKey(addDays(parseDay(w.start || today()), (w.days || 7) - 1)), left = Math.max(1, daysBetween(today(), end) + 1);
     var rem = w.pages - (w.readTo || 0), n = Math.max(1, Math.ceil(rem / left));
     return { from:(w.readTo || 0) + 1, to:Math.min(w.pages, (w.readTo || 0) + n), done:false };
   }
@@ -1580,18 +1586,24 @@
     // White Book
     var w = wbActive();
     html += '<div class="section-label">White Book</div><div class="rv-sec glass">';
+    var reading = wbReading(), ups = wbUpcoming();
+    if(reading.length > 1) html += '<div class="chips" style="margin:0 0 10px">' + reading.map(function(x, k){ return '<button class="chip' + (k === 0 ? " on" : "") + '" data-act="r-wb-cur" data-id="' + x.id + '">' + esc(wbLabel(x)) + '</button>'; }).join("") + '</div>';
     if(w){
-      var end = dayKey(addDays(parseDay(w.start), (w.days || 7) - 1));
+      var end = dayKey(addDays(parseDay(w.start || today()), (w.days || 7) - 1));
       html += rowWB(w) +
         '<div class="hb-meta" style="margin-top:6px">Read to page <b>' + pg(w, w.readTo || 0) + '</b> of ' + pg(w, w.pages) + ' · finish by ' + fmtDay(end) + '</div><div class="bar" style="--ac:#3E9A6E"><i style="width:' + Math.round((w.readTo || 0) / w.pages * 100) + '%"></i></div>' +
-        '<div class="add-row"><input type="number" class="in" id="wb-upto" placeholder="Read up to page…" inputmode="numeric"><button class="btn btn-soft btn-sm" data-act="r-wb-upto" data-id="' + w.id + '">Update</button></div>';
-    }
-    html += '<details' + (w ? "" : " open") + ' style="margin-top:10px"><summary class="small muted">' + (w ? "Start the next White Book" : "Add this week's White Book") + '</summary>' +
-      '<div class="grid2"><div class="fld"><label>White Book number</label><input type="text" id="wb-num" placeholder="e.g. 1034" inputmode="numeric"></div><div class="fld"><label>Pages to read</label><input type="number" class="in" id="wb-pages" placeholder="e.g. 48" inputmode="numeric"></div></div>' +
+        '<div class="add-row"><input type="number" class="in" id="wb-upto" placeholder="Read up to page…" inputmode="numeric"><button class="btn btn-soft btn-sm" data-act="r-wb-upto" data-id="' + w.id + '">Update</button></div>' +
+        '<div class="btn-row" style="justify-content:flex-start;gap:16px;margin-top:6px"><button class="link-btn" data-act="r-wb-edit" data-id="' + w.id + '">Edit</button><button class="link-btn" data-act="r-wb-close" data-id="' + w.id + '">Mark finished</button></div>';
+    } else html += '<div class="muted small">No White Book on the go.' + (ups.length ? " Start one from Coming up." : "") + '</div>';
+    if(ups.length) html += '<div class="lbl" style="margin-top:14px">Coming up</div>' + ups.map(function(x){ return '<div class="rv-row"><button class="link-btn wb-name" data-act="r-wb-edit" data-id="' + x.id + '">' + esc(wbLabel(x)) + ' <span class="muted small">· ' + x.pages + ' pages</span></button><button class="btn btn-soft btn-sm" data-act="r-wb-start" data-id="' + x.id + '">Start</button></div>'; }).join("");
+    html += '<details' + (w || ups.length ? "" : " open") + ' style="margin-top:12px"><summary class="small muted">Add a White Book</summary>' +
+      '<div class="grid2"><div class="fld"><label>White Book number</label><input type="text" id="wb-num" placeholder="e.g. 1044" inputmode="numeric"></div><div class="fld"><label>Pages to read</label><input type="number" class="in" id="wb-pages" placeholder="e.g. 48" inputmode="numeric"></div></div>' +
       '<div class="grid2"><div class="fld"><label>Read over</label><select id="wb-days"><option value="7">1 week</option><option value="14">2 weeks</option></select></div><div class="fld"><label>First page</label><input type="number" class="in" id="wb-first" value="1" inputmode="numeric"></div></div>' +
-      '<div class="btn-row"><button class="btn btn-ink" data-act="r-wb-add">Start reading</button></div></details>';
-    var past = wbs().filter(function(x){ return x !== w; }).slice(0, 6);
-    if(past.length) html += '<div class="lbl" style="margin-top:12px">Earlier</div>' + past.map(function(x){ return '<div class="rv-row"><span>' + esc(wbLabel(x)) + ' <span class="muted small">· started ' + fmtShort(x.start) + '</span></span><b>' + ((x.readTo || 0) >= x.pages ? "Done" : (x.readTo || 0) + "/" + x.pages) + '</b></div>'; }).join("");
+      '<div class="btn-row"><button class="btn btn-soft" data-act="r-wb-add" data-mode="up">Add to coming up</button><button class="btn btn-ink" data-act="r-wb-add" data-mode="now">Start reading now</button></div></details>';
+    var past = wbs().filter(function(x){ return x.status !== "upcoming" && x !== w && (wbDone(x) || reading.indexOf(x) < 0); }).slice(0, 8);
+    var others = reading.slice(1);
+    if(others.length || past.length) html += '<div class="lbl" style="margin-top:14px">' + (others.length ? "Other White Books" : "Earlier") + '</div>' +
+      others.concat(past).map(function(x){ return '<div class="rv-row"><button class="link-btn wb-name" data-act="r-wb-edit" data-id="' + x.id + '">' + esc(wbLabel(x)) + ' <span class="muted small">· ' + (x.start ? "started " + fmtShort(x.start) : "not started") + '</span></button><b>' + (wbDone(x) ? "Done" : pg(x, x.readTo || 0) + "/" + pg(x, x.pages)) + '</b></div>'; }).join("");
     html += '</div>';
     // Other ministry
     var mins = ministry(), open = mins.filter(function(m){ return !m.done; }), fin = mins.filter(function(m){ return m.done; });
@@ -1662,8 +1674,31 @@
       if(d.done){ delete log[today()]; patch(w, { log:log, readTo:Math.max(0, d.from - 1) }); } else { log[today()] = [d.from, d.to]; patch(w, { log:log, readTo:d.to }); if(d.to >= w.pages) toast(wbLabel(w) + " finished"); }
       buzz(15); render(); },
     "r-wb-upto": function(el){ var w = get(mySpace(), el.dataset.id), v = parseInt($("wb-upto").value, 10); if(!w || isNaN(v)) return; var n = Math.max(0, Math.min(w.pages, v - (+w.first || 1) + 1)); var log = Object.assign({}, w.log || {}); if(n > (w.readTo || 0)) log[today()] = [(w.readTo || 0) + 1, n]; patch(w, { readTo:n, log:log }); render(); },
-    "r-wb-add": function(){ var num = $("wb-num").value.trim().replace(/^wb/i, ""), pages = parseInt($("wb-pages").value, 10); if(!num || !(pages > 0)){ toast("Enter the number and pages"); return; }
-      put({ type:"wb", id:"wb-" + num + "-" + uid().slice(-4), num:num, pages:pages, days:+$("wb-days").value, first:parseInt($("wb-first").value, 10) || 1, start:today(), readTo:0, log:{} }); toast("WB" + num + " started"); render(); },
+    "r-wb-add": function(el){ var num = $("wb-num").value.trim().replace(/^wb/i, ""), pages = parseInt($("wb-pages").value, 10); if(!num || !(pages > 0)){ toast("Enter the number and pages"); return; }
+      var now = el.dataset.mode !== "up";
+      put({ type:"wb", id:"wb-" + num + "-" + uid().slice(-4), num:num, pages:pages, days:+$("wb-days").value, first:parseInt($("wb-first").value, 10) || 1, start:now ? today() : "", status:now ? "" : "upcoming", curAt:now ? Date.now() : 0, readTo:0, log:{} });
+      toast("WB" + num + (now ? " started" : " added to coming up")); render(); },
+    "r-wb-cur": function(el){ var w = get(mySpace(), el.dataset.id); if(w){ patch(w, { curAt:Date.now() }); render(); } },
+    "r-wb-start": function(el){ var w = get(mySpace(), el.dataset.id); if(!w) return; patch(w, { status:"", start:today(), curAt:Date.now() }); toast(wbLabel(w) + " started"); if($("sheet").classList.contains("open")) closeSheet(); else render(); },
+    "r-wb-close": function(el){ var w = get(mySpace(), el.dataset.id); if(!w) return; patch(w, { closed:true, closedAt:today() }); toast(wbLabel(w) + " finished"); closeSheet(); },
+    "r-wb-reopen": function(el){ var w = get(mySpace(), el.dataset.id); if(!w) return; patch(w, { closed:false, readTo:Math.min(w.readTo || 0, w.pages - 1), curAt:Date.now() }); closeSheet(); },
+    "r-wb-del": function(el){ var w = get(mySpace(), el.dataset.id); if(!w || !confirm("Delete " + wbLabel(w) + "?")) return; del(w); closeSheet(); },
+    "r-wb-edit": function(el){ var w = get(mySpace(), el.dataset.id); if(!w) return;
+      var f = function(id, label, val, type){ return '<div class="fld"><label>' + label + '</label><input type="' + (type || "text") + '" class="in" id="' + id + '" value="' + esc(val == null ? "" : String(val)) + '"' + (type === "number" ? ' inputmode="numeric"' : "") + '></div>'; };
+      openSheet('<h2>' + esc(wbLabel(w)) + '</h2>' +
+        '<div class="grid2">' + f("we-num", "White Book number", w.num) + f("we-pages", "Pages to read", w.pages, "number") + '</div>' +
+        '<div class="grid2">' + f("we-first", "First page", w.first || 1, "number") + '<div class="fld"><label>Read over</label><select id="we-days"><option value="7"' + ((w.days || 7) === 7 ? " selected" : "") + '>1 week</option><option value="14"' + (w.days === 14 ? " selected" : "") + '>2 weeks</option></select></div></div>' +
+        (w.status === "upcoming" ? "" : '<div class="grid2">' + f("we-start", "Started", w.start || today(), "date") + f("we-upto", "Read up to page", pg(w, w.readTo || 0), "number") + '</div>') +
+        '<div class="btn-row"><button class="btn btn-ink" data-act="r-wb-save" data-id="' + w.id + '">Save</button></div>' +
+        '<div class="btn-row" style="justify-content:space-between">' +
+          (w.status === "upcoming" ? '<button class="btn btn-soft" data-act="r-wb-start" data-id="' + w.id + '">Start reading</button>' : wbDone(w) ? '<button class="btn btn-soft" data-act="r-wb-reopen" data-id="' + w.id + '">Reopen</button>' : '<button class="btn btn-soft" data-act="r-wb-close" data-id="' + w.id + '">Mark finished</button>') +
+          '<button class="btn btn-danger" data-act="r-wb-del" data-id="' + w.id + '">Delete</button></div>'); },
+    "r-wb-save": function(el){ var w = get(mySpace(), el.dataset.id); if(!w) return;
+      var num = $("we-num").value.trim().replace(/^wb/i, ""), pages = parseInt($("we-pages").value, 10), first = parseInt($("we-first").value, 10) || 1;
+      if(!num || !(pages > 0)){ toast("Enter the number and pages"); return; }
+      var ch = { num:num, pages:pages, first:first, days:+$("we-days").value };
+      if($("we-start")){ ch.start = $("we-start").value || w.start; var up = parseInt($("we-upto").value, 10); if(!isNaN(up)) ch.readTo = Math.max(0, Math.min(pages, up - first + 1)); }
+      patch(w, ch); toast("Saved"); closeSheet(); },
     "r-min-add": function(){ var a = $("mn-author").value.trim(); if(!a){ toast("Add the author"); return; } put({ type:"ministry", id:"mn-" + uid(), author:a, volume:$("mn-vol").value.trim(), pages:$("mn-pages").value.trim(), order:Date.now() }); render(); },
     "r-min": function(el){ var m = get(mySpace(), el.dataset.id); if(!m) return; patch(m, { done:!m.done, doneAt:!m.done ? today() : "" }); buzz(15); render(); },
     "r-min-del": function(el){ var m = get(mySpace(), el.dataset.id); if(m && confirm("Remove this from the list?")){ del(m); render(); } },
