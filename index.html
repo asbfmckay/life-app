@@ -506,6 +506,7 @@
   .preset-btn{ display:block; width:100%; text-align:left; border:1px solid var(--line); background:rgba(255,255,255,.7); border-radius:16px; padding:12px 14px; margin-top:8px; font-family:inherit; cursor:pointer; color:var(--ink); }
   .preset-btn b{ display:block; font-weight:500; font-size:15px; } .preset-btn span{ font-size:12.5px; color:var(--ink-dim); font-weight:300; }
   .s-read{ width:100%; margin-top:16px; padding:2px 16px; border-radius:20px; text-align:left; }
+  .s-wb-upto{ padding:4px 0 14px; }
   details summary{ cursor:pointer; padding:4px 0; }
 
   .hf-grid{ display:grid; grid-template-columns:repeat(4, 1fr); gap:6px; padding:4px 0 10px; }
@@ -630,7 +631,7 @@
 <script>
 (function(){
   "use strict";
-  var APP_VERSION = "3.12.0";
+  var APP_VERSION = "3.12.2";
   // The API Worker (Cloudflare). Change in Settings → Account if it ever moves.
   var DEFAULT_API = "https://life-api.andrew-bronnia.workers.dev";
 
@@ -1462,6 +1463,19 @@
   }
   function pg(w, n){ return (+w.first || 1) - 1 + n; } // page number as printed
   function wbLabel(w){ return "WB" + String(w.num).replace(/^wb/i, ""); }
+  // When a White Book was finished: closedAt, else the last day logged, else its start
+  function wbEndDate(w){ var l = Object.keys(w.log || {}).sort(); return w.closedAt || l[l.length - 1] || w.start || ""; }
+  function wbHistRow(x){
+    var done = wbDone(x), e = wbEndDate(x);
+    return '<div class="rv-row" data-wbnum="' + esc(String(x.num).replace(/^wb/i, "")) + '"><button class="link-btn wb-name" data-act="r-wb-edit" data-id="' + x.id + '">' + esc(wbLabel(x)) + ' <span class="muted small">· ' +
+      (done && e ? "finished " + fmtShort(e) : x.start ? "started " + fmtShort(x.start) : "not started") + '</span></button><b>' + (done ? "Done" : pg(x, x.readTo || 0) + "/" + pg(x, x.pages)) + '</b></div>';
+  }
+  function wbFind(q){
+    var box = document.querySelector(".wb-all"); if(!box) return; q = String(q || "").replace(/^wb/i, "").trim(); var hits = 0;
+    box.querySelectorAll(".wb-allrows .rv-row").forEach(function(r){ var on = q ? r.dataset.wbnum.indexOf(q) >= 0 : !r.classList.contains("wb-recent"); r.style.display = on ? "" : "none"; if(on && q) hits++; });
+    box.querySelectorAll(".wb-year").forEach(function(d){ var any = d.querySelector('.rv-row:not([style*="none"])'); d.style.display = q && !any ? "none" : ""; if(q) d.open = !!any; });
+    box.querySelector(".wb-none").style.display = q && !hits ? "" : "none";
+  }
 
   /* ---------- Other ministry (personal) ---------- */
   function ministry(){ return all("ministry", mySpace()).sort(byOrder); }
@@ -1515,7 +1529,12 @@
     var w = wbActive(); if(w) rows.push(rowWB(w));
     el.innerHTML = '<div class="th-head"><b>Reading today</b><button class="link-btn" data-act="go" data-v="reading">All reading</button></div>' + rows.join("");
   }
-  function sReadInner(){ var w = wbActive(); return rowMorning() + (w ? rowWB(w) : ""); }
+  function sReadInner(){ var w = wbActive(); return rowMorning() + (w ? rowWB(w) + sWbUpto(w) : ""); }
+  // v3.12.1: update where you've read up to in the White Book without leaving the morning session
+  function sWbUpto(w){
+    return '<div class="s-wb-upto"><div class="hb-meta">' + esc(wbLabel(w)) + ' · read to page <b>' + pg(w, w.readTo || 0) + '</b> of ' + pg(w, w.pages) + '</div>' +
+      '<div class="add-row"><input type="number" class="in" id="s-wb-upto" placeholder="Read up to page…" inputmode="numeric"><button class="btn btn-soft btn-sm" data-act="r-wb-upto" data-in="s-wb-upto" data-id="' + w.id + '">Update</button></div></div>';
+  }
   // Reading step in the morning session
   function readingStepHtml(){
     var w = wbActive();
@@ -1601,10 +1620,19 @@
       '<div class="grid2"><div class="fld"><label>White Book number</label><input type="text" id="wb-num" placeholder="e.g. 1044" inputmode="numeric"></div><div class="fld"><label>Pages to read</label><input type="number" class="in" id="wb-pages" placeholder="e.g. 48" inputmode="numeric"></div></div>' +
       '<div class="grid2"><div class="fld"><label>Read over</label><select id="wb-days"><option value="7">1 week</option><option value="14">2 weeks</option></select></div><div class="fld"><label>First page</label><input type="number" class="in" id="wb-first" value="1" inputmode="numeric"></div></div>' +
       '<div class="btn-row"><button class="btn btn-soft" data-act="r-wb-add" data-mode="up">Add to coming up</button><button class="btn btn-ink" data-act="r-wb-add" data-mode="now">Start reading now</button></div></details>';
-    var past = wbs().filter(function(x){ return x.status !== "upcoming" && x !== w && (wbDone(x) || reading.indexOf(x) < 0); }).slice(0, 8);
+    // v3.12.2: other books on the go, then the last 5 finished; the rest fold into "All read" by year, with a search
     var others = reading.slice(1);
-    if(others.length || past.length) html += '<div class="lbl" style="margin-top:14px">' + (others.length ? "Other White Books" : "Earlier") + '</div>' +
-      others.concat(past).map(function(x){ return '<div class="rv-row"><button class="link-btn wb-name" data-act="r-wb-edit" data-id="' + x.id + '">' + esc(wbLabel(x)) + ' <span class="muted small">· ' + (x.start ? "started " + fmtShort(x.start) : "not started") + '</span></button><b>' + (wbDone(x) ? "Done" : pg(x, x.readTo || 0) + "/" + pg(x, x.pages)) + '</b></div>'; }).join("");
+    if(others.length) html += '<div class="lbl" style="margin-top:14px">Other White Books</div>' + others.map(wbHistRow).join("");
+    var past = wbs().filter(function(x){ return x.status !== "upcoming" && wbDone(x); }).sort(function(a, b){ return wbEndDate(b).localeCompare(wbEndDate(a)); });
+    if(past.length) html += '<div class="lbl" style="margin-top:14px">Earlier</div>' + past.slice(0, 5).map(wbHistRow).join("");
+    if(past.length > 5){
+      var years = {}; past.slice(5).forEach(function(x){ var y = wbEndDate(x).slice(0, 4) || "Undated"; (years[y] = years[y] || []).push(x); });
+      html += '<details class="wb-all" style="margin-top:12px"><summary class="small muted">All read (' + past.length + ')</summary>' +
+        '<input type="text" class="wb-find" id="wb-find" placeholder="Find a White Book by number…" inputmode="numeric" style="margin:8px 0 4px">' +
+        '<div class="wb-allrows">' + past.slice(0, 5).map(wbHistRow).join("").replace(/class="rv-row"/g, 'class="rv-row wb-recent" style="display:none"') +
+        Object.keys(years).sort().reverse().map(function(y){ return '<details class="wb-year"><summary class="small"><b>' + esc(y) + '</b> <span class="muted">· ' + years[y].length + ' read</span></summary>' + years[y].map(wbHistRow).join("") + '</details>'; }).join("") +
+        '<div class="muted small wb-none" style="display:none;margin-top:6px">None found.</div></div></details>';
+    }
     html += '</div>';
     // Other ministry
     var mins = ministry(), open = mins.filter(function(m){ return !m.done; }), fin = mins.filter(function(m){ return m.done; });
@@ -1674,7 +1702,7 @@
     "r-wb": function(el){ var w = get(mySpace(), el.dataset.id); if(!w) return; var d = wbToday(w), log = Object.assign({}, w.log || {});
       if(d.done){ delete log[today()]; patch(w, { log:log, readTo:Math.max(0, d.from - 1) }); } else { log[today()] = [d.from, d.to]; patch(w, { log:log, readTo:d.to }); if(d.to >= w.pages) toast(wbLabel(w) + " finished"); }
       buzz(15); render(); },
-    "r-wb-upto": function(el){ var w = get(mySpace(), el.dataset.id), v = parseInt($("wb-upto").value, 10); if(!w || isNaN(v)) return; var n = Math.max(0, Math.min(w.pages, v - (+w.first || 1) + 1)); var log = Object.assign({}, w.log || {}); if(n > (w.readTo || 0)) log[today()] = [(w.readTo || 0) + 1, n]; patch(w, { readTo:n, log:log }); render(); },
+    "r-wb-upto": function(el){ var w = get(mySpace(), el.dataset.id), v = parseInt($(el.dataset.in || "wb-upto").value, 10); if(!w || isNaN(v)) return; var n = Math.max(0, Math.min(w.pages, v - (+w.first || 1) + 1)); var log = Object.assign({}, w.log || {}); if(n > (w.readTo || 0)) log[today()] = [(w.readTo || 0) + 1, n]; patch(w, { readTo:n, log:log }); if(session) toast(wbLabel(w) + " · read to page " + pg(w, n)); render(); },
     "r-wb-add": function(el){ var num = $("wb-num").value.trim().replace(/^wb/i, ""), pages = parseInt($("wb-pages").value, 10); if(!num || !(pages > 0)){ toast("Enter the number and pages"); return; }
       var now = el.dataset.mode !== "up";
       put({ type:"wb", id:"wb-" + num + "-" + uid().slice(-4), num:num, pages:pages, days:+$("wb-days").value, first:parseInt($("wb-first").value, 10) || 1, start:now ? today() : "", status:now ? "" : "upcoming", curAt:now ? Date.now() : 0, readTo:0, log:{} });
@@ -2689,7 +2717,7 @@
     if(c === "dur"){ var mins = parseFloat(el.value); if(isNaN(mins) || mins <= 0) mins = 0.25; var sec = Math.round(mins*60), o = JSON.parse(JSON.stringify(getOverrides())); o[durPlan] = o[durPlan] || {}; o[durPlan][el.dataset.name] = sec; setPref("ov", o); el.value = Math.round(sec/60*100)/100; }
   });
   document.addEventListener("keydown", function(e){ if(e.key === "Enter" && e.target.id === "si-pin") actions["sign-in"](); });
-  document.addEventListener("input", function(e){ var box = e.target.closest && e.target.closest(".s-scribe"); if(box && e.target.dataset.sc) scribeSave(box); });
+  document.addEventListener("input", function(e){ if(e.target.id === "wb-find") wbFind(e.target.value); var box = e.target.closest && e.target.closest(".s-scribe"); if(box && e.target.dataset.sc) scribeSave(box); });
   document.querySelectorAll("#tabbar button").forEach(function(b){ b.addEventListener("click", function(){ rvWeek = null; showView(b.dataset.view); }); });
   $("btn-settings").addEventListener("click", function(){ showView("more"); });
   $("btn-start").addEventListener("click", function(){ if(session && session.hidden) showSession(); else startSession(getPlanKey()); });
