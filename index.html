@@ -630,7 +630,7 @@
 <script>
 (function(){
   "use strict";
-  var APP_VERSION = "3.11.0";
+  var APP_VERSION = "3.12.0";
   // The API Worker (Cloudflare). Change in Settings → Account if it ever moves.
   var DEFAULT_API = "https://life-api.andrew-bronnia.workers.dev";
 
@@ -885,8 +885,9 @@
       cfg.since = r.now || Date.now(); saveCfg(); persist();
       lastSync = Date.now(); syncing = false;
       setSyncState(Object.keys(dirty).length ? "wait" : "ok");
-      maybeSeedGoalsV2(); maybeMoveAreaWords(); maybeMondayReviews(); hfFetch();
+      maybeSeedGoalsV2(); maybeMoveAreaWords(); maybeMondayReviews(); hfFetch(); maybeGoalSums();
       if(changed) softRender();
+      openPendingGoal();
     }).catch(function(e){
       syncing = false;
       if(e.status === 401){ cfg.token = ""; saveCfg(); setSyncState("err", "Signed out — please sign in again."); toast("Please sign in again"); }
@@ -1716,7 +1717,14 @@
   function goalById(id){ return goals().filter(function(g){ return g.id === id; })[0] || null; }
   function areaGoals(aId){ return goals().filter(function(g){ return g.areaId === aId; }); }
   function goalMs(gId){ return all("ms").filter(function(m){ return m.goalId === gId && (m.space === "hh" || m.space === mySpace()); }).sort(function(a, b){ return (a.due || "9").localeCompare(b.due || "9") || byOrder(a, b); }); }
-  function goalTasks(gId){ return all("gtask").filter(function(t){ return t.goalId === gId && (t.space === "hh" || t.space === mySpace()); }).sort(function(a, b){ return (a.done ? 1 : 0) - (b.done ? 1 : 0) || (a.due || "9").localeCompare(b.due || "9") || byOrder(a, b); }); }
+  function goalTasks(gId){ return all("gtask").filter(function(t){ return t.goalId === gId && !t.folio && (t.space === "hh" || t.space === mySpace()); }).concat(folioSteps(gId)).sort(function(a, b){ return (a.done ? 1 : 0) - (b.done ? 1 : 0) || (a.due || "9").localeCompare(b.due || "9") || byOrder(a, b); }); }
+  // v3.12.0: steps for a goal now live in Folio (Andrew: "linking the task list to align with our Goals"). Folio sends
+  // them back as one `fsteps` item per goal (fs-<goal>); they show here read-only, ticked in Folio. Tasks added here are
+  // picked up by Folio on its next sync and then hidden (folio:true).
+  var FOLIO_URL = "https://folio.andrew-bronnia.workers.dev/";
+  function folioSteps(gId){ var f = all("fsteps").filter(function(x){ return x.goalId === gId && (x.space === "hh" || x.space === mySpace()); })[0];
+    return f ? (f.steps || []).map(function(st, k){ return { id:"fs:" + st.id, text:st.title, due:st.due || "", done:!!st.done, doneAt:st.doneAt || "", folio:true, goalId:gId, space:f.space, order:k }; }) : []; }
+  function hasFolioSteps(gId){ return all("fsteps").some(function(x){ return x.goalId === gId; }); }
   function goalLogs(gId){ return all("glog").filter(function(l){ return l.goalId === gId && (l.space === "hh" || l.space === mySpace()); }).sort(function(a, b){ return a.d.localeCompare(b.d) || (a.created || 0) - (b.created || 0); }); }
   function goalHabits(gId){ return habits().filter(function(h){ return h.goalId === gId; }); }
   function areaOf(g){ return areas().filter(function(a){ return a.id === g.areaId; })[0] || {}; }
@@ -1824,7 +1832,9 @@
   }
 
   /* ---------- Goals list ---------- */
-  var goalOpen = null, editArea = null;
+  var goalOpen = null, editArea = null, goalPending = "";
+  // v3.12.0: "Open in Life App" from Folio arrives as #goal=<id>; on a fresh phone the goal only exists after the first sync.
+  function openPendingGoal(){ if(!goalPending || !goalById(goalPending)) return; goalOpen = goalPending; goalPending = ""; showView("goals"); goalOpen = goalOpen || null; renderGoals(); }
   function goalCard(g){
     var pr = goalProgress(g), st = statusOf(g), a = areaOf(g);
     return '<button class="g-card glass" data-act="g-open" data-id="' + g.id + '">' + ring(pr.pct, a.color || "#6753A6") +
@@ -1877,8 +1887,10 @@
       '<button class="link-btn" data-act="g-habit" data-id="' + g.id + '">+ Add a habit for this goal</button></div>';
     // Tasks
     var openT = tasks.filter(function(t){ return !t.done; }), doneT = tasks.filter(function(t){ return t.done; });
-    html += '<div class="rv-sec glass"><h3>Tasks</h3>' + (openT.length ? openT.map(taskRow).join("") : '<div class="muted small">No open tasks.</div>') +
-      '<div class="add-row"><input type="text" id="gt-text" placeholder="Next step"><input type="date" id="gt-due"><button class="btn btn-soft btn-sm" data-act="gt-add" data-id="' + g.id + '">Add</button></div>' +
+    var inF = hasFolioSteps(g.id);
+    html += '<div class="rv-sec glass"><h3>' + (inF ? 'Steps <span class="muted small" style="font-weight:500">· kept in Folio</span>' : "Tasks") + '</h3>' + (openT.length ? openT.map(taskRow).join("") : '<div class="muted small">No open steps.</div>') +
+      (inF ? '<div class="muted small" style="margin:6px 0 2px">Tick and edit steps in Folio. A step added here goes to Folio on its next sync.</div>' : "") +
+      '<div class="add-row"><input type="text" id="gt-text" placeholder="' + (inF ? "Next step (goes to Folio)" : "Next step") + '"><input type="date" id="gt-due"><button class="btn btn-soft btn-sm" data-act="gt-add" data-id="' + g.id + '">Add</button></div>' +
       (doneT.length ? '<details style="margin-top:8px"><summary class="small muted">Done (' + doneT.length + ')</summary>' + doneT.map(taskRow).join("") + '</details>' : "") + '</div>';
     // If–then, notes, links
     html += '<div class="rv-sec glass"><h3>If–then plan</h3><textarea class="in" rows="2" data-gfield="ifThen" data-id="' + g.id + '" placeholder="If [obstacle], then I will [action].">' + esc(g.ifThen || "") + '</textarea></div>';
@@ -1890,7 +1902,7 @@
     html += '<div class="btn-row"><button class="btn btn-soft" data-act="g-edit" data-id="' + g.id + '">Edit goal</button></div>';
     $("view-goals").innerHTML = html;
   }
-  function taskRow(t){ var late = !t.done && t.due && t.due < today(); return '<div class="ms' + (t.done ? " done" : "") + (late ? " late" : "") + '" style="--ac:var(--ok)">' + checkBtn(t.done, "gt-tick", 'data-id="' + t.id + '" data-sp="' + t.space + '"', "Tick task") + '<span>' + esc(t.text) + '</span><small>' + (t.due ? fmtShort(t.due) : "") + '</small><button class="link-btn" data-act="gt-del" data-id="' + t.id + '" data-sp="' + t.space + '">×</button></div>'; }
+  function taskRow(t){ var late = !t.done && t.due && t.due < today(); return '<div class="ms' + (t.done ? " done" : "") + (late ? " late" : "") + (t.folio ? " in-folio" : "") + '" style="--ac:var(--ok)">' + checkBtn(t.done, t.folio ? "folio-open" : "gt-tick", 'data-id="' + t.id + '" data-sp="' + t.space + '" data-goal="' + (t.goalId || "") + '"', "Tick task") + '<span>' + esc(t.text) + '</span><small>' + (t.due ? fmtShort(t.due) : "") + '</small>' + (t.folio ? '<span class="muted small">Folio</span>' : '<button class="link-btn" data-act="gt-del" data-id="' + t.id + '" data-sp="' + t.space + '">×</button>') + '</div>'; }
 
   /* ---------- Add / edit a goal ---------- */
   function goalSheet(g){
@@ -1936,7 +1948,7 @@
     if(!ts.length && !extra){ el.style.display = "none"; return; }
     el.style.display = "";
     el.innerHTML = '<div class="th-head"><b>' + (ts.length ? "Due today" : "Tonight") + '</b><button class="link-btn" data-act="go" data-v="goals">Goals</button></div>' + extra + ts.map(function(o){
-      return '<div class="rr"><div class="rr-t"><b>' + esc(o.t.text) + '</b><span>' + esc(o.g.title) + (o.t.due < today() ? ' · <span style="color:var(--danger)">due ' + fmtShort(o.t.due) + '</span>' : "") + '</span></div>' + checkBtn(false, "gt-tick", 'data-id="' + o.t.id + '" data-sp="' + o.t.space + '"', "Tick") + '</div>';
+      return '<div class="rr"><div class="rr-t"><b>' + esc(o.t.text) + '</b><span>' + esc(o.g.title) + (o.t.due < today() ? ' · <span style="color:var(--danger)">due ' + fmtShort(o.t.due) + '</span>' : "") + '</span></div>' + checkBtn(false, o.t.folio ? "folio-open" : "gt-tick", 'data-goal="' + o.g.id + '" data-id="' + o.t.id + '" data-sp="' + o.t.space + '"', "Tick") + '</div>';
     }).join("");
   }
 
@@ -1988,6 +2000,20 @@
     lsSet("life_av_moved", "1");
   }
   // v3.7: reviews moved to Monday night
+  // v3.12.0: a small progress summary per goal for Folio's Goal lists ("12 of 218 · On pace"). Only written when it
+  // changes. Shared goals are summarised by the owner's phone only, so two phones never take turns overwriting it.
+  function maybeGoalSums(){
+    if(!signedIn()) return;
+    var owner = cfg.user && cfg.user.role === "owner";
+    goals().forEach(function(g){
+      if(g.space === "hh" ? !owner : g.space !== mySpace()) return;
+      var pr = goalProgress(g), pc = goalPace(g), nm = goalMs(g.id).filter(function(m){ return !m.done; })[0];
+      var want = { label:pr.label || "", pct:pr.pct || 0, pace:pc.txt || "", s:pc.s || "", next:nm ? nm.text + (nm.due ? " · " + fmtShort(nm.due) : "") : "" };
+      var old = get(g.space, "gs-" + g.id) || {};
+      if(["label", "pct", "pace", "s", "next"].some(function(k){ return String(old[k] == null ? "" : old[k]) !== String(want[k]); }))
+        put(Object.assign({ type:"gsum", id:"gs-" + g.id, space:g.space, goalId:g.id }, want));
+    });
+  }
   function maybeMondayReviews(){
     if(myUid() !== "andrew" || lsGet("life_monday")) return;
     var h = get("hh", "hb-g2-property-1"); if(h && /sunday/i.test(h.name)) patch(h, { name:"Monday budget review" });
@@ -2037,6 +2063,7 @@
     "ms-tick": function(el){ var m = get(el.dataset.sp || "hh", el.dataset.id); if(!m) return; patch(m, { done:!m.done, doneAt:!m.done ? today() : "" }); buzz(15); render(); },
     "ms-del": function(el){ var m = get(el.dataset.sp || "hh", el.dataset.id); if(m && confirm("Delete this milestone?")){ del(m); render(); } },
     "gt-add": function(el){ var g = goalById(el.dataset.id), t = $("gt-text").value.trim(); if(!g || !t) return; put({ type:"gtask", id:"gt-" + uid(), space:g.space, goalId:g.id, text:t, due:$("gt-due").value, done:false, order:Date.now() }); renderGoals(); },
+    "folio-open": function(el){ window.open(FOLIO_URL + (el.dataset.goal ? "#list/lg-" + el.dataset.goal : ""), "_blank", "noopener"); },
     "gt-tick": function(el){ var t = get(el.dataset.sp, el.dataset.id); if(!t) return; patch(t, { done:!t.done, doneAt:!t.done ? today() : "" }); buzz(15); render(); },
     "gt-del": function(el){ var t = get(el.dataset.sp, el.dataset.id); if(t){ del(t); render(); } },
     "gk-add": function(el){ var g = goalById(el.dataset.id), u = $("gk-u").value.trim(); if(!g || !/^https?:\/\//.test(u)){ toast("Paste a link starting with https://"); return; } patch(g, { links:(g.links || []).concat([{ t:$("gk-t").value.trim(), u:u }]) }); renderGoals(); },
@@ -2683,7 +2710,10 @@
   }
   var rid0 = handleReturn(), n0 = takeNote();
   if(n0 && !rid0 && n0.done){ history.replaceState(null, "", location.pathname + location.search + "#done=" + encodeURIComponent(n0.rid)); rid0 = handleReturn(); }
+  var goal0 = /^#goal=/.test(location.hash) ? decodeURIComponent(location.hash.slice(6)) : "";
+  if(goal0){ currentView = "goals"; history.replaceState(null, "", location.pathname + location.search); }
   showView(currentView);
+  if(goal0){ goalPending = goal0; openPendingGoal(); }
   resumeSession(rid0);
   window.addEventListener("hashchange", function(){ if(/^#(done=|back)/.test(location.hash)){ var r = handleReturn(); afterReturn(r); } });
   function checkNote(){ var n = takeNote(); if(!n) return; if(n.done){ history.replaceState(null, "", location.pathname + location.search + "#done=" + encodeURIComponent(n.rid)); var r = handleReturn(); afterReturn(r); } else afterReturn(""); }

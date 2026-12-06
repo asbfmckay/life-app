@@ -5,6 +5,17 @@
  * WORKER_VERSION should match APP_VERSION in index.html.
  *
  * Changelog
+ * v3.12.0 (2026-12-04) — Folio link (goals ↔ tasks). Andrew: "When I did the refresh I talked about linking the task list
+ *   to align with our Goals set in the Life App… Need to be clear as to what our personal goals are and what our shared
+ *   goals are. Happy to work in lists".
+ *   - /link/* is for Folio's API Worker only, never the app: it must send Authorization: Bearer <LINK_KEY> (a secret,
+ *     same value as Folio's LIFE_LINK_KEY) and who = andrew | bronnia. It sees exactly what that person sees: "hh" and
+ *     their own "u:" space.
+ *   - GET  /link/goals?who=…  goals (v2, with their area name/colour), the progress summary the app saves per goal
+ *     (`gsum`), and goal tasks (`gtask`) for Folio to bring across once.
+ *   - POST /link/push {who, log, steps, imported}: `log` adds one update per step ticked in Folio (glog id gl-f-<task>,
+ *     so a repeat is harmless; v is empty so it never moves a count or a weight); `steps` saves Folio's steps for a goal
+ *     (`fsteps` fs-<goal>) for the app to show read-only; `imported` marks gtasks Folio now holds (`folio:true`).
  * v3.5.0 (2026-11-10) — Health & Fitness link. Andrew: "integrate seamlessly the health & fitness app".
  *   - GET /hf/summary (Andrew only): fetches the Health & Fitness worker's read-only GET /summary
  *     (weigh-ins, workouts, food-logged days, today's watch figures, targets) using the HF_READ_KEY secret.
@@ -25,7 +36,7 @@
  *   - Sync is per item, newest `updatedAt` wins. Deletes are kept as tombstones.
  *   - A daily snapshot of each space is kept (last 14) as a safety net.
  */
-const WORKER_VERSION = '3.5.0';
+const WORKER_VERSION = '3.12.0';
 
 // The household. `pin` names the secret that holds that person's PIN.
 const PROFILES = [
@@ -47,6 +58,7 @@ export default {
       }
       if (url.pathname === '/profiles' && req.method === 'GET') return json({ people: PROFILES.map(pub) }, 200, cors);
       if (url.pathname === '/auth/pin' && req.method === 'POST') return pinLogin(req, env, cors);
+      if (url.pathname.startsWith('/link/')) return linkRoute(req, url, env, cors);
 
       const s = await session(req, env);
       const me = s && PROFILES.find(p => p.uid === s.uid);
@@ -105,6 +117,52 @@ export default {
     }
   },
 };
+
+/* ---------------- Folio link (v3.12.0) ---------------- */
+async function linkRoute(req, url, env, cors) {
+  const h = req.headers.get('Authorization') || '', key = h.startsWith('Bearer ') ? h.slice(7).trim() : '';
+  const want = String(env.LINK_KEY || '').trim();   // a key piped in from PowerShell carries a line break
+  if (want.length < 20 || !safeEq(key, want)) return json({ error: 'Not allowed: the link key does not match.' }, 403, cors);
+  const body = req.method === 'POST' ? await req.json().catch(() => ({})) : {};
+  const who = String(url.searchParams.get('who') || body.who || '');
+  const p = PROFILES.find(x => x.uid === who); if (!p) return json({ error: 'Unknown person.' }, 400, cors);
+  const spaces = spacesFor(p), st = {};
+  for (const sp of spaces) st[sp] = await loadSpace(env, sp);
+  const live = (sp, type) => Object.values(st[sp].items).filter(it => it.type === type && !it.deleted);
+  const goalsAll = spaces.flatMap(sp => live(sp, 'goal')).filter(g => g.v === 2);
+  if (url.pathname === '/link/goals' && req.method === 'GET') {
+    const areas = {}; live('hh', 'area').forEach(a => { areas[a.id] = { name: a.name || '', color: a.color || '' }; });
+    const sums = {}; spaces.forEach(sp => live(sp, 'gsum').forEach(x => { sums[x.goalId] = x; }));
+    const goals = goalsAll.map(g => ({ id: g.id, title: g.title || '', space: g.space, shared: g.space === 'hh', archived: !!g.archived, due: g.due || '',
+      area: (areas[g.areaId] || {}).name || '', color: (areas[g.areaId] || {}).color || '', why: g.why || '',
+      sum: sums[g.id] ? { label: sums[g.id].label || '', pct: sums[g.id].pct || 0, pace: sums[g.id].pace || '', s: sums[g.id].s || '', next: sums[g.id].next || '', at: sums[g.id].updatedAt || 0 } : null }));
+    const ids = new Set(goalsAll.map(g => g.id));
+    const tasks = spaces.flatMap(sp => live(sp, 'gtask')).filter(t => ids.has(t.goalId) && !t.folio)
+      .map(t => ({ id: t.id, goalId: t.goalId, text: t.text || '', due: t.due || '', done: !!t.done, doneAt: t.doneAt || '' }));
+    return json({ who, goals, tasks, now: Date.now() }, 200, cors);
+  }
+  if (url.pathname === '/link/push' && req.method === 'POST') {
+    const now = Date.now(), changed = new Set(), byId = {}; goalsAll.forEach(g => { byId[g.id] = g; });
+    const putIt = (sp, it) => { st[sp].items[it.id] = Object.assign({}, it, { updatedAt: Math.max(now, ((st[sp].items[it.id] || {}).updatedAt || 0) + 1), _srv: now, _by: 'folio:' + who }); changed.add(sp); };
+    (Array.isArray(body.log) ? body.log : []).slice(0, 200).forEach(l => {
+      const g = byId[l.goalId]; const tid = String(l.taskId || '').replace(/[^\w-]/g, '').slice(0, 60); if (!g || !tid) return;
+      const id = 'gl-f-' + tid; if (st[g.space].items[id]) return;
+      putIt(g.space, { type: 'glog', id, space: g.space, goalId: g.id, d: /^\d{4}-\d\d-\d\d$/.test(l.d || '') ? l.d : new Date().toISOString().slice(0, 10), v: '',
+        note: 'Step done: ' + String(l.text || '').slice(0, 200), by: who, src: 'folio', created: now });
+    });
+    (Array.isArray(body.steps) ? body.steps : []).slice(0, 200).forEach(x => {
+      const g = byId[x.goalId]; if (!g) return;
+      const steps = (Array.isArray(x.list) ? x.list : []).slice(0, 300).map(t => ({ id: String(t.id || '').slice(0, 60), title: String(t.title || '').slice(0, 300), due: String(t.due || '').slice(0, 10), done: !!t.done, doneAt: String(t.doneAt || '').slice(0, 10) }));
+      putIt(g.space, { type: 'fsteps', id: 'fs-' + g.id, space: g.space, goalId: g.id, steps, created: now });
+    });
+    (Array.isArray(body.imported) ? body.imported : []).slice(0, 500).forEach(id => {
+      for (const sp of spaces) { const t = st[sp].items[id]; if (t && t.type === 'gtask' && !t.folio) putIt(sp, Object.assign({}, t, { folio: true })); }
+    });
+    for (const sp of changed) { await snapshot(env, sp, st[sp]); await env.DB.put('space:' + sp, JSON.stringify(st[sp])); }
+    return json({ ok: true, now }, 200, cors);
+  }
+  return json({ error: 'Not found' }, 404, cors);
+}
 
 /* ---------------- sign-in ---------------- */
 async function pinLogin(req, env, cors) {
