@@ -632,7 +632,7 @@
 <script>
 (function(){
   "use strict";
-  var APP_VERSION = "3.13.0";
+  var APP_VERSION = "3.14.0";
   // The API Worker (Cloudflare). Change in Settings → Account if it ever moves.
   var DEFAULT_API = "https://life-api.andrew-bronnia.workers.dev";
 
@@ -691,7 +691,7 @@
   var SEED_AREAS = [
     { id:"area-anchor", anchor:true, name:"Anchor", color:"#C9971C", order:0,
       affirmation:"I live to be ready for the Lord's Rapture: faithful to God, the Testimony, my wife and my children; disciplined in body; wise with money; and generous in helping others get ahead. Our household will be free of anything that holds us to this earth. Today I commit again to living ready for the Rapture." },
-    { id:"area-faith", name:"Faith", color:"#6753A6", order:1,
+    { id:"area-faith", name:"Moral", color:"#6753A6", order:1,
       vision:"A household grounded in God's Word, growing together in knowledge, and ready for the Lord's return.",
       dailyAction:"Read, note one line that struck me, and act on it.",
       affirmation:"I am committed to growing daily in the knowledge of God through His Word and Ministry of these Great Men, because everything else I build means nothing without this. I read Scripture each morning, take a Proverb at lunch, read a Psalm with my wife each night, and study the ministry given through our leaders. I lead my household in learning, so that together we are ready for the Lord's coming.",
@@ -703,18 +703,19 @@
       affirmation:"I am committed to being a loving, present husband and father, because my family is the greatest responsibility the Lord has given me. I lighten my wife's load every day, make sure she always feels loved, and stay faithful to her in every way. I step into my boys' world, share their interests, and guide them toward the right path, starting today.",
       visualisation:"The boys as grown men, describing their dad as the one who was always there. Then today: walking in the door, putting the phone away, and giving my wife and boys my full attention.",
       goals:[["Spend more time in the boys' interests: regular one-on-one time with each boy doing what he loves", "suggested: weekly"], "Take specific burdens off my wife each week, including cooking dinner one work night a week (planned ahead) and helping with weekend meals", ["Regular time with my wife, just the two of us", "suggested: a fortnightly date night"], "Remain faithful to her in every way"] },
-    { id:"area-health", name:"Health", color:"#3D70AE", order:3,
+    { id:"area-health", name:"Health", color:"#3D70AE", order:4,
       vision:"Maintain a healthy weight and active lifestyle for life, with the energy to keep up with and be present for my boys.",
       dailyAction:"Follow the program, train with intent, and make each food choice with understanding.",
       affirmation:"I am committed to reaching 85kg by April 2027 and staying there for life, because my body is a gift from God to look after, and my wife and boys deserve a husband and father with the energy to be fully present. I follow my program, train with intent, eat with understanding rather than restriction, and build the discipline that carries into every other area of my life.",
       visualisation:"May 2027 at 85kg. Clothes fitting differently, keeping pace with the boys on a hike, my wife's reaction. Then today: getting up for training and choosing the right meal, and feeling how good it is to follow through.",
       goals:["Complete the 6-month Elite Executive program", { text:"Reach 85kg by the end of April 2027", kind:"measured", start:104, target:85, unit:"kg", due:"2027-04-30" }, "Maintain 85kg from May to November 2027", "Understand the science of eating and portions, not just follow a diet"] },
-    { id:"area-financial", name:"Financial and purpose", color:"#3E9A6E", order:4,
+    { id:"area-financial", name:"Financial and purpose", color:"#3E9A6E", order:3,
       vision:"Greater effort into ENTRO, growing my shareholding from 5% to 10%, and the business built to a strong saleable value and sold within 5–8 years.\nTerakor (a 1/3 share with my brothers) running as a low-touch, AI-driven side hustle that employs our father full time and returns a healthy profit.\nHome mortgage paid off; household free of debt.\nA property development nest egg.\nBoth boys financially stable from a young age.\nHelping church and community members grow their businesses, and helping younger people get ahead.",
       dailyAction:"One focused step on Terakor or property; weekly budget review with my wife (suggested).",
       affirmation:"I am committed to stewarding our finances faithfully, because freedom from debt lets our household serve God and others without anything holding us back. By November 2027 I will have launched Terakor with my brothers, be tracking and managing every dollar in our household budget, and own our first development property. Every step moves us toward growing my ENTRO shareholding to 10% and sharing in a strong sale, clearing our mortgage, setting our boys up for life, and helping others get ahead.",
       visualisation:"November 2027. The first Terakor orders landing while I'm with the boys. A calm budget review with my wife where we're on top of everything. Standing on the block we've bought, picturing what we'll build there.",
-      goals:["Launch Terakor with my brothers, building towards income sustainable enough to employ our father full time and a healthy profit", "Household budget under control, with every expense tracked and managed", "A plan for future growth built into the budget", "First property purchased with a view to developing it"] }
+      goals:["Launch Terakor with my brothers, building towards income sustainable enough to employ our father full time and a healthy profit", "Household budget under control, with every expense tracked and managed", "A plan for future growth built into the budget", "First property purchased with a view to developing it"] },
+    { id:"area-care", name:"Care for Others", color:"#C9822E", order:5, vision:"", dailyAction:"", affirmation:"", visualisation:"", goals:[] }
   ];
 
   /* ================= Device-only settings ================= */
@@ -887,7 +888,7 @@
       cfg.since = r.now || Date.now(); saveCfg(); persist();
       lastSync = Date.now(); syncing = false;
       setSyncState(Object.keys(dirty).length ? "wait" : "ok");
-      maybeSeedGoalsV2(); maybeMoveAreaWords(); maybeMondayReviews(); hfFetch(); maybeGoalSums();
+      maybeSeedGoalsV2(); maybeMoveAreaWords(); maybeAreasPPP(); maybeMondayReviews(); hfFetch(); maybeGoalSums();
       if(changed) softRender();
       openPendingGoal();
     }).catch(function(e){
@@ -2032,6 +2033,16 @@
       ms:[["Budget fully tracked for 3 months", "2027-02-28"], ["Finance pre-approval", "2027-05-31"], ["Area and criteria agreed", "2027-05-31"], ["Offer made", "2027-09-30"], ["Settled", "2027-12-31"]], habits:[["Monday budget review", 1, true]] }
   ];
   // v3.4: move Andrew's area words out of the shared household items into his own private space.
+  // v3.14.0: the five PPP pillars — Moral, Family, Financial, Health, Care for Others (Andrew: "Yes Moral instead of Faith is
+  // good"). Renames Faith, puts the areas in PPP order and adds Care for Others. Owner's device only, once (marker "areas-ppp").
+  function maybeAreasPPP(){
+    if(myUid() !== "andrew" || get("hh", "areas-ppp") || !areas().length) return;
+    var f = get("hh", "area-faith"); if(f && f.name === "Faith") patch(f, { name:"Moral" });
+    var fi = get("hh", "area-financial"); if(fi && fi.order !== 3) patch(fi, { order:3 });
+    var he = get("hh", "area-health"); if(he && he.order !== 4) patch(he, { order:4 });
+    if(!get("hh", "area-care")) put({ type:"area", id:"area-care", space:"hh", person:"", name:"Care for Others", color:"#C9822E", order:5, anchor:false, vision:"", affirmation:"", visualisation:"", dailyAction:"" });
+    put({ type:"mark", id:"areas-ppp", space:"hh" });
+  }
   function maybeMoveAreaWords(){
     if(myUid() !== "andrew" || lsGet("life_av_moved")) return;
     areas().forEach(function(a){
