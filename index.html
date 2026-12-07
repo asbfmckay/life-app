@@ -697,7 +697,7 @@
 <script>
 (function(){
   "use strict";
-  var APP_VERSION = "3.15.0";
+  var APP_VERSION = "3.16.0";
   // The API Worker (Cloudflare). Change in Settings → Account if it ever moves.
   var DEFAULT_API = "https://life-api.andrew-bronnia.workers.dev";
 
@@ -1220,6 +1220,8 @@
     html += '<div class="rv-sec glass"><h3>To discuss with the family</h3><div class="muted small" style="margin-bottom:8px">From the week\'s reading. Shared with the household.</div>' +
       fam.filter(function(n){ return n.owner !== myUid() && n.text; }).map(function(n){ return '<div class="sc-entry"><b>' + esc(personName(n.owner)) + '</b>' + esc(n.text) + '</div>'; }).join("") +
       '<textarea class="in" id="rv-fam" placeholder="Something from the reading to talk about together">' + esc(myFam ? myFam.text : "") + '</textarea></div>';
+    var spr = sprintNow();
+    if(spr){ var sd = sprintDay(); html += '<div class="rv-sec glass"><h3>Sprint ' + sd.n + ' · day ' + sd.day + ' of ' + sd.of + '</h3><div class="muted small" style="margin-bottom:8px">Focus: ' + esc(sprintGoalTitles(spr).join(" · ")) + '. Set in Folio.</div><textarea class="in" id="rv-sprint" rows="2" placeholder="How is the sprint going? On track for each target?">' + esc(rv ? rv.sprint || "" : "") + '</textarea></div>'; }
     html += '<div class="rv-sec glass"><h3>One thing to do better next week</h3><textarea class="in" id="rv-better" rows="2">' + esc(rv ? rv.better : "") + '</textarea>' +
       '<div class="fld"><label>Anything else (patterns from Scribing, notes)</label><textarea class="in" id="rv-notes" rows="3">' + esc(rv ? rv.notes : "") + '</textarea></div></div>';
     html += '<div class="btn-row"><button class="btn btn-ink" data-act="rv-save" data-week="' + mon + '">' + (rv && rv.done ? "Save changes" : "Finish review") + '</button></div>';
@@ -1233,7 +1235,7 @@
     if(famTxt || fam) put(Object.assign({}, fam || { type:"famnote", id:fid, space:"hh", week:mon, owner:myUid() }, { text:famTxt }));
     var old = get(mySpace(), "rv-" + mon);
     var scores = habits().filter(function(h){ return hbTracks(h, myUid()); }).map(function(h){ return { id:h.id, name:h.name, got:hbWeekCount(h, myUid(), mon), want:hbTarget(h) }; });
-    put(Object.assign({}, old || { type:"review", id:"rv-" + mon, week:mon }, { better:$("rv-better").value.trim(), notes:$("rv-notes").value.trim(), scores:scores, done:true, doneAt:(old && old.doneAt) || Date.now() }));
+    put(Object.assign({}, old || { type:"review", id:"rv-" + mon, week:mon }, { better:$("rv-better").value.trim(), notes:$("rv-notes").value.trim(), sprint:$("rv-sprint") ? $("rv-sprint").value.trim() : ((old && old.sprint) || ""), scores:scores, done:true, doneAt:(old && old.doneAt) || Date.now() }));
     toast("Review saved"); renderReview(); window.scrollTo(0, 0);
   }
 
@@ -2328,6 +2330,11 @@
     "care": "Be unselfish and stretch yourself. Add value where you fit. Increase your usefulness locally. Support the elders and the young ones.",
     "care for others": "Be unselfish and stretch yourself. Add value where you fit. Increase your usefulness locally. Support the elders and the young ones."
   };
+  // v3.16.0: 90-day sprints are planned in Folio (calendar quarters, 1–3 focus goals); saved here as sprint sp-YYYY-Qn
+  function calQ(d){ d = d || new Date(); return d.getFullYear() + "-Q" + (Math.floor(d.getMonth() / 3) + 1); }
+  function sprintNow(){ var s = get(mySpace(), "sp-" + calQ()); return s && (s.goals || []).length ? s : null; }
+  function sprintDay(){ var d = new Date(), s = new Date(d.getFullYear(), Math.floor(d.getMonth() / 3) * 3, 1), e = new Date(d.getFullYear(), Math.floor(d.getMonth() / 3) * 3 + 3, 0); return { day:Math.round((parseDay(today()) - s) / 864e5) + 1, of:Math.round((e - s) / 864e5) + 1, n:Math.floor(d.getMonth() / 3) + 1 }; }
+  function sprintGoalTitles(s){ return (s.goals || []).map(function(id){ var g = goalById(id); return g ? g.title : null; }).filter(Boolean); }
   function pppPill(cls, t){ return '<span class="ppp-pill ' + cls + '">' + esc(t) + '</span>'; }
   function pppHtml(){
     var pi = pppItem(), m = monthKey(), r = resetOf(m), n = resetScored(r), na = pillars().length;
@@ -2346,7 +2353,7 @@
     var steps = [
       { t:"Support crew & cadence", pill:pppPill("none", "Next update"), line:"Your mentor and people, the areas each helps with, and your meetings.", sub:"These will live in Folio, under PPP." },
       { t:"Five-Point Reset", pill:n >= na ? pppPill("ok", "Done") : pppPill("due", n ? n + " of " + na : "Due"), line:monthName(m, true) + (n >= na ? " reset done." : " reset: " + n + " of " + na + " areas scored."), sub:low ? "Lowest last month: " + low.n + " " + low.s + "/10" : "Do it monthly, or when a challenge comes up.", open:"rv:reset", go:n >= na ? "See this month’s reset" : "Do " + monthName(m, true) + "’s reset" },
-      { t:"Goals & habits", pill:pppPill(gs.length ? "ok" : "due", gs.length ? gs.length + " goals" : "Set goals"), line:gs.length + " goal" + (gs.length === 1 ? "" : "s") + " this year (up to about 5 is best).", sub:hpct == null ? "No habits yet." : "Habits this week: " + hpct + "%", open:"view:goals", go:"Open goals" },
+      { t:"Goals & habits", pill:pppPill(gs.length ? "ok" : "due", gs.length ? gs.length + " goals" : "Set goals"), line:gs.length + " goal" + (gs.length === 1 ? "" : "s") + " this year (up to about 5 is best).", sub:(sprintNow() ? "Sprint " + sprintDay().n + ", day " + sprintDay().day + ": " + sprintGoalTitles(sprintNow()).join(", ") + ". " : "") + (hpct == null ? "No habits yet." : "Habits this week: " + hpct + "%"), open:"view:goals", go:"Open goals" },
       { t:"Financial tracker", pill:bud.brighta && bud.reviewed ? pppPill("ok", "On track") : pppPill("due", "Due"), line:bud.brighta && bud.reviewed ? "Brighta up to date and budget reviewed last week." : "Last week: " + (bud.brighta ? "Brighta up to date, budget not reviewed yet." : "Brighta not marked up to date yet."), sub:"Monday night, together.", open:"rv:week", go:"Open the weekly review" },
       { t:"PPP checklist", pill:pppPill("none", "Later"), line:"The 37-item checklist comes in a later update.", sub:"Review it each quarter." },
       { t:"Review progress", pill:wk && wk.done ? pppPill("ok", "Weekly ✓") : pppPill("due", "Weekly due"), line:(wk && wk.done ? "Last week’s review is done." : "Last week’s review isn’t done yet.") + (quarterDue() ? " Quarterly review due." : ""), sub:"Weekly on Monday · monthly reset · quarterly · annual", open:"rv:week", go:"Start the weekly review" }

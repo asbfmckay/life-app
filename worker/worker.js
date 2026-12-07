@@ -5,6 +5,10 @@
  * WORKER_VERSION should match APP_VERSION in index.html.
  *
  * Changelog
+ * v3.16.0 (2026-12-07) — Milestones and 90-day sprints over the Folio link. Andrew: "I think having Milestones in Folio is
+ *   important. Can we also setup a 90 Sprint arrangement as well" (chosen: milestones in both apps, one copy kept here; sprints
+ *   = calendar quarters; 1–3 focus goals). /link/goals adds `ms` and `sprints`; /link/push takes `ms` ops (add / edit / del)
+ *   and `sprint` {q: 'YYYY-Qn', goals, targets} saved as `sprint` sp-<q> in the person's own space.
  * v3.15.0 (2026-12-07) — PPP reset actions. Andrew: "keep this framework… the 5 point reset is very important". /link/goals
  *   also sends the monthly reset's actions (gtask with goalId 'ppp-reset', plus area name and month) so Folio can bring
  *   them across. Folio before its PPP update skips them (no matching goal), so nothing changes there until then.
@@ -42,7 +46,7 @@
  *   - Sync is per item, newest `updatedAt` wins. Deletes are kept as tombstones.
  *   - A daily snapshot of each space is kept (last 14) as a safety net.
  */
-const WORKER_VERSION = '3.15.0';
+const WORKER_VERSION = '3.16.0';
 
 // The household. `pin` names the secret that holds that person's PIN.
 const PROFILES = [
@@ -145,7 +149,11 @@ async function linkRoute(req, url, env, cors) {
     const ids = new Set(goalsAll.map(g => g.id));
     const tasks = spaces.flatMap(sp => live(sp, 'gtask')).filter(t => (ids.has(t.goalId) || t.goalId === 'ppp-reset') && !t.folio)
       .map(t => ({ id: t.id, goalId: t.goalId, text: t.text || '', due: t.due || '', done: !!t.done, doneAt: t.doneAt || '', area: t.goalId === 'ppp-reset' ? ((live('hh', 'area').find(a => a.id === t.areaId) || {}).name || '') : undefined, month: t.month || undefined }));   // v3.15.0: reset actions too (goalId ppp-reset); Folio places them under PPP > Reset actions
-    return json({ who, goals, tasks, now: Date.now() }, 200, cors);
+    // v3.16.0: milestones (one copy, kept here; Folio edits them through /link/push) and 90-day sprints (calendar quarters)
+    const ms = spaces.flatMap(sp => live(sp, 'ms')).filter(m => ids.has(m.goalId))
+      .map(m => ({ id: m.id, goalId: m.goalId, text: m.text || '', due: m.due || '', done: !!m.done, doneAt: m.doneAt || '', order: m.order || 0, target: m.target == null ? null : m.target }));
+    const sprints = live('u:' + who, 'sprint').map(x => ({ q: x.q, goals: Array.isArray(x.goals) ? x.goals : [], targets: x.targets || {}, at: x.updatedAt || 0 }));
+    return json({ who, goals, tasks, ms, sprints, now: Date.now() }, 200, cors);
   }
   if (url.pathname === '/link/push' && req.method === 'POST') {
     const now = Date.now(), changed = new Set(), byId = {}; goalsAll.forEach(g => { byId[g.id] = g; });
@@ -164,6 +172,30 @@ async function linkRoute(req, url, env, cors) {
     (Array.isArray(body.imported) ? body.imported : []).slice(0, 500).forEach(id => {
       for (const sp of spaces) { const t = st[sp].items[id]; if (t && t.type === 'gtask' && !t.folio) putIt(sp, Object.assign({}, t, { folio: true })); }
     });
+    // v3.16.0: milestone edits from Folio — add / edit / del, last write wins per milestone
+    (Array.isArray(body.ms) ? body.ms : []).slice(0, 200).forEach(o => {
+      const id = String(o.id || '').replace(/[^\w-]/g, '').slice(0, 60); if (!id) return;
+      if (o.op === 'add') {
+        const g = byId[o.goalId]; if (!g || st[g.space].items[id]) return;
+        putIt(g.space, { type: 'ms', id, space: g.space, goalId: g.id, areaId: g.areaId || '', text: String(o.text || '').slice(0, 300), due: /^\d{4}-\d\d-\d\d$/.test(o.due || '') ? o.due : '', target: null, done: false, order: now, created: now, src: 'folio' });
+        return;
+      }
+      const sp = spaces.find(x => { const it = st[x].items[id]; return it && it.type === 'ms' && !it.deleted; }); if (!sp) return;
+      const old = st[sp].items[id];
+      if (o.op === 'del') { putIt(sp, Object.assign({}, old, { deleted: true })); return; }
+      const ch = {};
+      if (typeof o.text === 'string' && o.text.trim()) ch.text = o.text.trim().slice(0, 300);
+      if (typeof o.due === 'string' && (o.due === '' || /^\d{4}-\d\d-\d\d$/.test(o.due))) ch.due = o.due;
+      if (typeof o.done === 'boolean') { ch.done = o.done; ch.doneAt = o.done ? (/^\d{4}-\d\d-\d\d$/.test(o.doneAt || '') ? o.doneAt : new Date().toISOString().slice(0, 10)) : ''; }
+      if (Object.keys(ch).length) putIt(sp, Object.assign({}, old, ch));
+    });
+    // v3.16.0: the 90-day sprint for a calendar quarter (1–3 focus goals, a target milestone each), in the person's own space
+    if (body.sprint && /^\d{4}-Q[1-4]$/.test(body.sprint.q || '')) {
+      const q = body.sprint.q, sp = 'u:' + who, id = 'sp-' + q, old = st[sp].items[id];
+      const goals = (Array.isArray(body.sprint.goals) ? body.sprint.goals : []).filter(gid => byId[gid]).slice(0, 3);
+      const targets = {}; Object.entries(body.sprint.targets || {}).forEach(([k, v]) => { if (goals.includes(k)) targets[k] = String(v || '').slice(0, 60); });
+      putIt(sp, Object.assign({}, old || { type: 'sprint', id, space: sp, q, created: now }, { goals, targets }));
+    }
     for (const sp of changed) { await snapshot(env, sp, st[sp]); await env.DB.put('space:' + sp, JSON.stringify(st[sp])); }
     return json({ ok: true, now }, 200, cors);
   }
