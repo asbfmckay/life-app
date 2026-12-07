@@ -530,6 +530,7 @@
   @keyframes sheetIn{ from{ transform:translateY(40px); opacity:0; } to{ transform:none; opacity:1; } }
   #sheet h2{ margin:0 0 4px; font-weight:500; font-size:21px; letter-spacing:-.01em; }
   #sheet .sheet-close{ position:absolute; right:14px; top:14px; }
+.g-long{align-items:center}.g-hz{flex:none;font-size:11px;font-weight:700;border:1.5px solid;border-radius:99px;padding:3px 8px;margin-right:4px;white-space:nowrap}
 </style>
 </head>
 <body>
@@ -631,7 +632,7 @@
 <script>
 (function(){
   "use strict";
-  var APP_VERSION = "3.12.2";
+  var APP_VERSION = "3.13.0";
   // The API Worker (Cloudflare). Change in Settings → Account if it ever moves.
   var DEFAULT_API = "https://life-api.andrew-bronnia.workers.dev";
 
@@ -1743,6 +1744,11 @@
      Shared goals live in "hh"; "Just me" goals in your own "u:" space. Milestones, tasks and updates sit in the goal's space. */
   function goals(){ return all("goal").filter(function(g){ return g.v === 2 && !g.archived && (g.space === "hh" || g.space === mySpace()); }).sort(byOrder); }
   function goalById(id){ return goals().filter(function(g){ return g.id === id; })[0] || null; }
+  // v3.13.0: goal horizon — this year (default), 3 years, 10 years — and the bigger goal it feeds (Andrew: "How can we display
+  // longer term goals that don't necessarily have tasks yet - it might be 3 year goals, 10 year goals etc?")
+  var HZ = { year:"This year", "3y":"3 years", "10y":"10 years" }, HZ_RANK = { year:0, "3y":1, "10y":2 };
+  function hzOf(g){ return HZ[g && g.horizon] ? g.horizon : "year"; }
+  function longTerm(g){ return hzOf(g) !== "year"; }
   function areaGoals(aId){ return goals().filter(function(g){ return g.areaId === aId; }); }
   function goalMs(gId){ return all("ms").filter(function(m){ return m.goalId === gId && (m.space === "hh" || m.space === mySpace()); }).sort(function(a, b){ return (a.due || "9").localeCompare(b.due || "9") || byOrder(a, b); }); }
   function goalTasks(gId){ return all("gtask").filter(function(t){ return t.goalId === gId && !t.folio && (t.space === "hh" || t.space === mySpace()); }).concat(folioSteps(gId)).sort(function(a, b){ return (a.done ? 1 : 0) - (b.done ? 1 : 0) || (a.due || "9").localeCompare(b.due || "9") || byOrder(a, b); }); }
@@ -1818,6 +1824,7 @@
   }
   // Pace: "g" on pace, "a" a little behind, "r" behind, "" not enough to say
   function goalPace(g){
+    if(longTerm(g)) return { s:"", txt:HZ[hzOf(g)] + " goal" };   // v3.13.0: no pace for long-term goals
     var pr = goalProgress(g);
     if(g.kind === "count" && g.source === "wb"){ if(!pr.wb.due) return { s:"", txt:"Not started" }; return pr.wb.missed ? { s:pr.wb.missed > 1 ? "r" : "a", txt:pr.wb.missed + " missed" } : { s:"g", txt:"None missed" }; }
     if(pr.target == null) return { s:"", txt:"Set a target" };
@@ -1864,6 +1871,9 @@
   // v3.12.0: "Open in Life App" from Folio arrives as #goal=<id>; on a fresh phone the goal only exists after the first sync.
   function openPendingGoal(){ if(!goalPending || !goalById(goalPending)) return; goalOpen = goalPending; goalPending = ""; showView("goals"); goalOpen = goalOpen || null; renderGoals(); }
   function goalCard(g){
+    if(longTerm(g)){ var la = areaOf(g);
+      return '<button class="g-card glass g-long" data-act="g-open" data-id="' + g.id + '"><span class="g-hz" style="border-color:' + esc(la.color || "#6753A6") + ';color:' + esc(la.color || "#6753A6") + '">' + HZ[hzOf(g)] + '</span>' +
+        '<span class="g-body"><b>' + esc(g.title) + '</b><span>' + (g.due ? "By " + String(g.due).slice(0, 4) + (g.why ? " · " : "") : "") + (g.why ? esc(g.why) : "") + '</span><span class="g-tags">' + (g.space === "hh" ? '<span class="pill">Shared</span>' : "") + '</span></span><span class="g-chev">›</span></button>'; }
     var pr = goalProgress(g), st = statusOf(g), a = areaOf(g);
     return '<button class="g-card glass" data-act="g-open" data-id="' + g.id + '">' + ring(pr.pct, a.color || "#6753A6") +
       '<span class="g-body"><b>' + esc(g.title) + '</b><span>' + esc(pr.label) + (g.due ? " · by " + fmtShort(g.due) : "") + '</span><span class="g-tags">' + pacePill(st) + (g.space === "hh" ? '<span class="pill">Shared</span>' : "") + '</span></span><span class="g-chev">›</span></button>';
@@ -1877,7 +1887,7 @@
     if(!anyWords) html += '<div class="callout glass"><b>Write your own vision and affirmations.</b><br>Tap <b>Vision & affirmation</b> beside each area. They\'re private to you and read each morning in your Affirmations and Visualisation steps.</div>';
     if(anchor) html += '<div class="anchor-card glass"><div class="area-h"><span class="eyebrow">Anchor affirmation</span><button class="link-btn" data-act="area-edit" data-id="' + anchor.id + '">Edit</button></div><div class="quote">' + (av(anchor).affirmation ? esc(av(anchor).affirmation) : '<span class="muted">The one sentence you read first every morning.</span>') + '</div></div>';
     as.filter(function(a){ return !a.anchor; }).forEach(function(a){
-      var gs = areaGoals(a.id);
+      var gs = areaGoals(a.id).slice().sort(function(x, y){ return HZ_RANK[hzOf(x)] - HZ_RANK[hzOf(y)]; });
       html += '<div class="area-head"><span class="dot" style="background:' + esc(a.color || "#999") + '"></span><h3>' + esc(a.name) + '</h3><button class="link-btn" data-act="area-edit" data-id="' + a.id + '">Vision & affirmation</button></div>' +
         (av(a).vision ? '<details class="vision-d"><summary>10-year vision</summary><div class="vision">' + esc(av(a).vision) + '</div></details>' : "") +
         (gs.length ? gs.map(goalCard).join("") : '<div class="muted small" style="margin:0 6px 10px">No goals here yet.</div>');
@@ -1940,9 +1950,13 @@
       '<div class="fld"><label>Goal</label><input type="text" id="gf-title" value="' + esc(g.title || "") + '" placeholder="e.g. Read Romans to Revelation"></div>' +
       '<div class="grid2"><div class="fld"><label>Area</label><select id="gf-area">' + areas().filter(function(a){ return !a.anchor; }).map(function(a){ return opt(a.id, esc(a.name), g.areaId); }).join("") + '</select></div>' +
       '<div class="fld"><label>Who</label><select id="gf-who">' + opt("me", "Just me", g.space === "hh" ? "" : "me") + opt("hh", "Shared with " + (personName(myUid() === "bronnia" ? "andrew" : "bronnia") || "household"), g.space === "hh" ? "hh" : "") + '</select></div></div>' +
+      '<div class="grid2"><div class="fld"><label>Horizon</label><select id="gf-hz">' + opt("year", "This year", hzOf(g)) + opt("3y", "3 years", hzOf(g)) + opt("10y", "10 years", hzOf(g)) + '</select></div>' +
+      '<div class="fld"><label>Feeds into</label><select id="gf-feeds">' + opt("", "—", g.feeds || "") + goals().filter(function(x){ return x.id !== g.id && longTerm(x); }).sort(function(a, b){ return HZ_RANK[hzOf(a)] - HZ_RANK[hzOf(b)]; }).map(function(x){ return opt(x.id, esc(x.title) + " (" + HZ[hzOf(x)] + ")", g.feeds || ""); }).join("") + '</select></div></div>' +
+      '<div id="gf-meas"' + (longTerm(g) ? ' style="display:none"' : "") + '>' +
       '<div class="fld"><label>How it\'s measured</label><select id="gf-kind">' + opt("count", "A count that goes up (chapters, date nights…)", g.kind) + opt("measure", "A reading (weight, $ saved…)", g.kind) + opt("milestones", "Done when its milestones are ticked", g.kind) + '</select></div>' +
       '<div class="fld" id="gf-src-w"' + (g.kind === "milestones" ? ' style="display:none"' : "") + '><label>Updated from</label><select id="gf-src">' + opt("manual", "My updates", g.source) + (myUid() === "andrew" ? opt("hf", "Health & Fitness — trend weight", g.source) : "") + opt("nt", "Reading plan — New Testament chapters", g.source) + opt("subjects", "Subjects for the boys", g.source) + opt("wb", "White Books read on time", g.source) + '</select></div>' +
       '<div class="grid3" id="gf-nums"' + (g.kind === "milestones" ? ' style="display:none"' : "") + '><div class="fld"><label>Start</label><input type="number" class="in" step="any" id="gf-start" value="' + esc(g.start == null ? "" : g.start) + '"></div><div class="fld"><label>Target</label><input type="number" class="in" step="any" id="gf-target" value="' + esc(g.target == null ? "" : g.target) + '"></div><div class="fld"><label>Unit</label><input type="text" id="gf-unit" value="' + esc(g.unit || "") + '" placeholder="kg, $, chapters"></div></div>' +
+      '</div>' +
       '<div class="grid2"><div class="fld"><label>Starting</label><input type="date" id="gf-sd" value="' + esc(g.startDate || today()) + '"></div><div class="fld"><label>Due</label><input type="date" id="gf-due" value="' + esc(g.due || "") + '"></div></div>' +
       '<div class="fld"><label>Why it matters</label><textarea class="in" id="gf-why" rows="2">' + esc(g.why || "") + '</textarea></div>' +
       '<div class="btn-row"><button class="btn btn-ink" data-act="g-save" data-id="' + (g.id || "") + '" data-sp="' + (g.space || "") + '">Save</button></div>' +
@@ -2076,6 +2090,8 @@
       var kind = $("gf-kind").value, sp = $("gf-who").value === "hh" ? "hh" : mySpace();
       var ch = { title:t, areaId:$("gf-area").value, kind:kind, source:kind === "milestones" ? "manual" : $("gf-src").value, start:num($("gf-start").value), target:num($("gf-target").value), unit:$("gf-unit").value.trim(), startDate:$("gf-sd").value || today(), due:$("gf-due").value, why:$("gf-why").value.trim() };
       if(kind === "count" && ch.start == null) ch.start = 0;
+      ch.horizon = $("gf-hz").value || "year"; ch.feeds = $("gf-feeds").value || "";
+      if(ch.horizon !== "year"){ ch.kind = "milestones"; ch.source = "manual"; var yy = new Date().getFullYear() + (ch.horizon === "3y" ? 3 : 10); if(!ch.due || ch.due <= (new Date().getFullYear() + 1) + "-12-31") ch.due = yy + "-12-31"; }
       var old = el.dataset.id ? goalById(el.dataset.id) : null;
       if(old){ var g = patch(old, ch); if(g.space !== sp) g = moveGoal(g, sp); goalOpen = g.id; }
       else { var n = put(Object.assign({ type:"goal", v:2, id:"g2-" + uid(), space:sp, owner:myUid(), order:Date.now() }, ch)); goalOpen = n.id; }
@@ -2704,6 +2720,7 @@
     var el = e.target, c = el.dataset.chg;
     if(el.id === "folio-file" && el.files[0]) folioPreview(el.files[0]);
     if(el.matches && el.matches('select[data-f="kind"]')){ var m = el.closest("[data-gid]").querySelector("[data-meas]"); if(m) m.style.display = el.value === "measured" ? "" : "none"; }
+    if(el.id === "gf-hz"){ $("gf-meas").style.display = el.value === "year" ? "" : "none"; }
     if(el.id === "gf-kind"){ $("gf-src-w").style.display = el.value === "milestones" ? "none" : ""; $("gf-nums").style.display = el.value === "milestones" ? "none" : ""; }
     if(el.dataset && el.dataset.gfield) goalFieldSave(el);
     if(el.dataset && el.dataset.rsNote){ var rid = el.dataset.rsNote, nid = "rn-" + rid + "-" + myUid(), old = get("hh", nid); put(Object.assign({}, old || { type:"rsnote", id:nid, space:"hh", rid:rid, uid:myUid() }, { text:el.value })); toast("Notes saved"); }

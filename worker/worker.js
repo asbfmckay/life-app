@@ -5,6 +5,9 @@
  * WORKER_VERSION should match APP_VERSION in index.html.
  *
  * Changelog
+ * v3.13.0 (2026-12-07) — Goal horizons. Andrew: "rather than just by Shared & Mine it should be by the Goal Type eg Faith,
+ *   Family etc… How can we display longer term goals that don't necessarily have tasks yet - it might be 3 year goals, 10 year
+ *   goals etc?" /link/goals now also sends each goal's horizon ('year' | '3y' | '10y') and feeds (the goal id it builds towards).
  * v3.12.0 (2026-12-04) — Folio link (goals ↔ tasks). Andrew: "When I did the refresh I talked about linking the task list
  *   to align with our Goals set in the Life App… Need to be clear as to what our personal goals are and what our shared
  *   goals are. Happy to work in lists".
@@ -36,7 +39,7 @@
  *   - Sync is per item, newest `updatedAt` wins. Deletes are kept as tombstones.
  *   - A daily snapshot of each space is kept (last 14) as a safety net.
  */
-const WORKER_VERSION = '3.12.0';
+const WORKER_VERSION = '3.13.0';
 
 // The household. `pin` names the secret that holds that person's PIN.
 const PROFILES = [
@@ -134,7 +137,7 @@ async function linkRoute(req, url, env, cors) {
     const areas = {}; live('hh', 'area').forEach(a => { areas[a.id] = { name: a.name || '', color: a.color || '' }; });
     const sums = {}; spaces.forEach(sp => live(sp, 'gsum').forEach(x => { sums[x.goalId] = x; }));
     const goals = goalsAll.map(g => ({ id: g.id, title: g.title || '', space: g.space, shared: g.space === 'hh', archived: !!g.archived, due: g.due || '',
-      area: (areas[g.areaId] || {}).name || '', color: (areas[g.areaId] || {}).color || '', why: g.why || '',
+      area: (areas[g.areaId] || {}).name || '', color: (areas[g.areaId] || {}).color || '', why: g.why || '', horizon: ['3y', '10y'].includes(g.horizon) ? g.horizon : 'year', feeds: g.feeds || '',
       sum: sums[g.id] ? { label: sums[g.id].label || '', pct: sums[g.id].pct || 0, pace: sums[g.id].pace || '', s: sums[g.id].s || '', next: sums[g.id].next || '', at: sums[g.id].updatedAt || 0 } : null }));
     const ids = new Set(goalsAll.map(g => g.id));
     const tasks = spaces.flatMap(sp => live(sp, 'gtask')).filter(t => ids.has(t.goalId) && !t.folio)
