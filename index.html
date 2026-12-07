@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<meta name="theme-color" content="#FCFAF6">
+<meta name="theme-color" content="#FFFFFF">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -17,10 +17,10 @@
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600&display=swap" rel="stylesheet">
 <style>
   :root{
-    --bg:#FCFAF6;
+    --bg:#FFFFFF;
     --glass:rgba(255,255,255,.75);
     --glass-strong:rgba(255,255,255,.82);
-    --glass-line:rgba(255,255,255,.7);
+    --glass-line:#ECEAE6;
     --line:rgba(46,43,40,.07);
     --ink:#26241F;
     --ink-dim:#77716A;
@@ -531,6 +531,71 @@
   #sheet h2{ margin:0 0 4px; font-weight:500; font-size:21px; letter-spacing:-.01em; }
   #sheet .sheet-close{ position:absolute; right:14px; top:14px; }
 .g-long{align-items:center}.g-hz{flex:none;font-size:11px;font-weight:700;border:1.5px solid;border-radius:99px;padding:3px 8px;margin-right:4px;white-space:nowrap}
+/* v3.15.0 — white background, PPP, reset, desktop layout */
+#aurora i{display:none}
+.callout{background:#F8F7F4;border-color:#ECEAE6}
+#sheet{background:#fff}
+.ppp-band{display:grid;grid-template-columns:1fr;gap:12px;padding:14px 16px;margin-bottom:12px;position:relative}
+.ppp-band .lbl,.rs-card .lbl,.rs-wmd .lbl{font-size:11px;font-weight:500;text-transform:uppercase;letter-spacing:.12em;color:var(--ink-faint);margin:0 0 5px}
+.ppp-txt{font-size:14.5px;line-height:1.45}
+.ppp-val{display:inline-block;background:#F1F0ED;border-radius:99px;padding:3px 10px;font-size:13px;margin:0 5px 5px 0}
+.ppp-edit{position:absolute;right:12px;top:12px}
+.ppp-grid{display:grid;grid-template-columns:1fr;gap:12px}
+.ppp-step{padding:14px 16px;display:flex;flex-direction:column;gap:6px}
+.ppp-step[data-act]{cursor:pointer}
+.ppp-h{display:flex;align-items:center;gap:10px}
+.ppp-h b{flex:1;font-weight:500;font-size:15.5px}
+.ppp-n{width:28px;height:28px;border-radius:50%;background:var(--ink);color:#fff;display:grid;place-items:center;font-size:13px;font-weight:500;flex:none}
+.ppp-pill{font-size:11px;font-weight:500;border-radius:99px;padding:3px 9px;white-space:nowrap}
+.ppp-pill.ok{background:#E3F1E8;color:#2E7A4F}.ppp-pill.due{background:#FBEFD6;color:#8A5A00}.ppp-pill.none{background:#F1F0ED;color:var(--ink-dim)}
+.ppp-line{font-size:14px;line-height:1.45}
+.ppp-open{margin-top:auto;padding-top:4px;font-size:13.5px;font-weight:500;color:#9A7410}
+.rv-tabs button{font-size:12px;white-space:nowrap}
+.rs-intro{margin:0 4px 10px}
+.rs-tabs{margin-bottom:12px}.rs-tabs button{font-size:12.5px;padding:8px 0}
+.rs-grid{display:grid;grid-template-columns:1fr;gap:12px;margin-bottom:12px}
+.rs-card{padding:14px 15px;display:flex;flex-direction:column;gap:8px}
+.rs-card:not(.on){display:none}
+.rs-card .lbl{margin-top:4px}
+.rs-h{display:flex;align-items:center;gap:9px}.rs-h b{flex:1;font-weight:500;font-size:16px}
+.rs-n{width:26px;height:26px;border-radius:50%;background:var(--c);color:#fff;display:grid;place-items:center;font-size:13px;font-weight:500;flex:none}
+.rs-score{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:4px}
+.rs-score button{height:34px;border:none;border-radius:9px;background:#F1F0ED;color:var(--ink-dim);font-size:13.5px;cursor:pointer;padding:0}
+.rs-score button.on{background:var(--c);color:#fff;font-weight:500}
+.rs-tips{font-size:13px;color:var(--ink-dim);line-height:1.5}.rs-tips summary{cursor:pointer;font-weight:500}.rs-tips div{margin-top:6px}
+.rs-act{display:flex;align-items:center;gap:9px;padding:5px 0;border-bottom:1px solid var(--line);font-size:14px}
+.rs-act .check{width:24px;height:24px}.rs-act .check svg{width:12px;height:12px}
+.rs-act-t{flex:1;min-width:0}.rs-act-t.done{color:var(--ink-faint);text-decoration:line-through}
+.rs-tag{font-size:10.5px;font-weight:500;color:#2E7A4F;background:#E3F1E8;border-radius:99px;padding:2px 8px;white-space:nowrap}
+.rs-x{border:none;background:none;color:var(--ink-faint);font-size:18px;cursor:pointer;padding:0 4px}
+.rs-add{display:flex;gap:6px}.rs-add input{flex:1;min-width:0}
+.rs-nav{display:flex;gap:8px;margin-bottom:12px}.rs-nav .btn{flex:1}
+.rs-wmd{display:grid;grid-template-columns:1fr;gap:10px}
+.rs-hist{margin:4px 4px 12px;line-height:1.6}
+@media (min-width:1000px){
+  :root{--tabbar-h:0px}
+  body{padding-left:232px}
+  #app{max-width:1120px;padding:0 28px}
+  .hero{padding-top:24px}
+  .tabbar{top:0;bottom:0;left:0;right:auto;width:232px;max-width:none;margin:0;height:auto;flex-direction:column;justify-content:flex-start;gap:4px;padding:84px 14px 24px;border-top:none;border-right:1px solid var(--line);background:#FAFAF9}
+  .tabbar button,.tabbar.five button{flex:none;flex-direction:row;justify-content:flex-start;gap:8px;font-size:15px;padding:4px 8px;border-radius:12px;color:var(--ink-dim)}
+  .tabbar button.active{background:#F1F0ED;color:var(--ink)}
+  .tabbar button.active .tab-ic{background:transparent}
+  .tabbar .tab-ic,.tabbar.five .tab-ic{width:32px}
+  .start-wrap{left:232px;max-width:560px;bottom:14px}
+  #sheet{left:232px;max-width:600px}
+  .view{padding-bottom:110px}
+  #view-home.active{columns:2;column-gap:16px}
+  #view-home.active > *{break-inside:avoid}
+  #view-reading,#view-habits,#view-goals,#view-more,.rv-narrow{max-width:880px}
+  .ppp-band{grid-template-columns:repeat(3,minmax(0,1fr));padding-right:80px}
+  .ppp-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .rs-tabs,.rs-nav{display:none}
+  .rs-grid{grid-template-columns:repeat(5,minmax(0,1fr))}
+  .rs-card:not(.on){display:flex}
+  .rs-score{grid-template-columns:repeat(5,minmax(0,1fr))}
+  .rs-wmd{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
 </style>
 </head>
 <body>
@@ -590,7 +655,7 @@
   <button data-view="reading"><span class="tab-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 6.5C10 5 7 4.5 3 5v13c4-.5 7 0 9 1.5 2-1.5 5-2 9-1.5V5c-4-.5-7 0-9 1.5z"/><path d="M12 6.5v13"/></svg></span>Reading</button>
   <button data-view="habits"><span class="tab-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="4.5" width="17" height="16" rx="3"/><path d="M3.5 9.5h17M8 2.5v4M16 2.5v4"/><path d="M8.5 14.5l2.2 2.2 4.8-4.7"/></svg></span>Habits</button>
   <button data-view="goals"><span class="tab-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.2" fill="currentColor"/></svg></span>Goals</button>
-  <button data-view="review"><span class="tab-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19V5M4 19h16"/><path d="M8 15l3.5-4 3 2.5L19 8"/></svg></span>Review</button>
+  <button data-view="review"><span class="tab-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="2.2"/><path d="M12 3.5v6.3M12 14.2v6.3M4.6 7.8l5.5 3.1M13.9 13.1l5.5 3.1M4.6 16.2l5.5-3.1M13.9 10.9l5.5-3.1"/></svg></span>PPP</button>
 </nav>
 
 <!-- SESSION -->
@@ -632,7 +697,7 @@
 <script>
 (function(){
   "use strict";
-  var APP_VERSION = "3.14.0";
+  var APP_VERSION = "3.15.0";
   // The API Worker (Cloudflare). Change in Settings → Account if it ever moves.
   var DEFAULT_API = "https://life-api.andrew-bronnia.workers.dev";
 
@@ -995,7 +1060,7 @@
     } else if(view === "reading"){ t.textContent = "Reading"; s.textContent = "The Word and the ministry, day by day."; }
     else if(view === "habits"){ t.textContent = "Habits"; s.textContent = "Small things, done daily."; }
     else if(view === "goals"){ t.textContent = "Goals"; s.textContent = "From the 10-year vision down to today."; }
-    else if(view === "review"){ t.textContent = "Weekly review"; s.textContent = "Look back, then set the week up."; }
+    else if(view === "review"){ t.textContent = "My PPP"; s.textContent = "Clarity, hope and confidence."; }
     else { t.textContent = "Settings"; s.textContent = "Make it yours."; }
     $("streak-num").textContent = getStreak();
     $("streak-chip").classList.toggle("gold", Object.keys(doneToday()).length === 6);
@@ -2238,8 +2303,139 @@
       '</div>';
   }
 
+  /* ================= PPP: overview + monthly Five-Point Reset (v3.15.0) =================
+     Andrew: "keep this framework … the 5 point reset is very important". The Review tab became PPP: an overview of the
+     six PPP steps, the monthly reset, then the weekly / quarterly / annual reviews as before.
+     Reset: one item per person per month (rs-YYYY-MM, own space): a 1–10 score and notes per area. Its 1–3 actions per
+     area are gtasks with goalId "ppp-reset" so the Folio link can carry them across (Folio places them in a later step).
+     Mission, values, ultimate goal, the weigh-me-down list and gold advice sit in one "ppp" item in your own space. */
+  var rsMonth = null, rsPillar = 0;
+  function monthKey(d){ d = d || new Date(); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0"); }
+  function monthAdd(m, n){ var p = m.split("-"); return monthKey(new Date(+p[0], +p[1] - 1 + n, 1)); }
+  function monthName(m, short){ var p = m.split("-"); return new Date(+p[0], +p[1] - 1, 1).toLocaleDateString("en-AU", short ? { month:"long" } : { month:"long", year:"numeric" }); }
+  function pillars(){ return areas().filter(function(a){ return !a.anchor; }); }   // the five PPP areas (the Anchor isn't one)
+  function pppItem(){ return get(mySpace(), "ppp") || { type:"ppp", id:"ppp", space:mySpace() }; }
+  function resetOf(m){ return get(mySpace(), "rs-" + m); }
+  function resetScored(r){ var p = (r && r.p) || {}; return pillars().filter(function(a){ return p[a.id] && p[a.id].s; }).length; }
+  function resetDue(){ return resetScored(resetOf(monthKey())) < pillars().length; }
+  function resetActs(m, aid){ return all("gtask", mySpace()).filter(function(t){ return t.goalId === "ppp-reset" && t.month === m && t.areaId === aid; }).sort(byOrder); }
+  var RS_TIPS = {
+    "moral": "Honestly assess where you are and get into the clear. List what weighs you down (below). Keep a reading programme and write notes. Know what makes a good day. Share your reset with your mentor.",
+    "faith": "Honestly assess where you are and get into the clear. List what weighs you down (below). Keep a reading programme and write notes. Know what makes a good day. Share your reset with your mentor.",
+    "family": "Mend relationships and restore trust. What can I do for each family member every day? Plan for setbacks. Care for family the whole of life.",
+    "financial": "Table all debts with a plan to pay them off. Set goals, targets and a budget. Increase your usefulness at work and know your blind spots.",
+    "health": "A diet and exercise plan. Small daily habits. Get good medical help if you need it. Know your red flags.",
+    "care": "Be unselfish and stretch yourself. Add value where you fit. Increase your usefulness locally. Support the elders and the young ones.",
+    "care for others": "Be unselfish and stretch yourself. Add value where you fit. Increase your usefulness locally. Support the elders and the young ones."
+  };
+  function pppPill(cls, t){ return '<span class="ppp-pill ' + cls + '">' + esc(t) + '</span>'; }
+  function pppHtml(){
+    var pi = pppItem(), m = monthKey(), r = resetOf(m), n = resetScored(r), na = pillars().length;
+    var prev = resetOf(monthAdd(m, -1)), low = null;
+    if(prev && prev.p) pillars().forEach(function(a){ var s = (prev.p[a.id] || {}).s; if(s && (!low || s < low.s)) low = { n:a.name, s:s }; });
+    var lastMon = dayKey(addDays(parseDay(mondayOf()), -7)), wk = get(mySpace(), "rv-" + lastMon), bud = budgetItem(lastMon) || {};
+    var gs = goals().filter(function(g){ return hzOf(g) === "year"; }), hs = habits().filter(function(h){ return hbTracks(h, myUid()); });
+    var got = 0, want = 0; hs.forEach(function(h){ var t = hbTarget(h); want += t; got += Math.min(t, hbWeekCount(h, myUid(), mondayOf())); });
+    var hpct = want ? Math.round(got / want * 100) : null;
+    var vals = (pi.values || []).filter(Boolean);
+    var html = '<div class="ppp-band glass">' +
+      '<div><div class="lbl">Mission</div><div class="ppp-txt">' + (pi.mission ? esc(pi.mission) : '<span class="muted">Not written yet</span>') + '</div></div>' +
+      '<div><div class="lbl">Values</div><div class="ppp-txt">' + (vals.length ? vals.map(function(v){ return '<span class="ppp-val">' + esc(v) + '</span>'; }).join("") : '<span class="muted">Not written yet</span>') + '</div></div>' +
+      '<div><div class="lbl">Ultimate goal</div><div class="ppp-txt">' + (pi.ultimate ? esc(pi.ultimate) : '<span class="muted">Not written yet</span>') + '</div></div>' +
+      '<button class="btn btn-soft btn-sm ppp-edit" data-act="ppp-edit">Edit</button></div>';
+    var steps = [
+      { t:"Support crew & cadence", pill:pppPill("none", "Next update"), line:"Your mentor and people, the areas each helps with, and your meetings.", sub:"These will live in Folio, under PPP." },
+      { t:"Five-Point Reset", pill:n >= na ? pppPill("ok", "Done") : pppPill("due", n ? n + " of " + na : "Due"), line:monthName(m, true) + (n >= na ? " reset done." : " reset: " + n + " of " + na + " areas scored."), sub:low ? "Lowest last month: " + low.n + " " + low.s + "/10" : "Do it monthly, or when a challenge comes up.", open:"rv:reset", go:n >= na ? "See this month’s reset" : "Do " + monthName(m, true) + "’s reset" },
+      { t:"Goals & habits", pill:pppPill(gs.length ? "ok" : "due", gs.length ? gs.length + " goals" : "Set goals"), line:gs.length + " goal" + (gs.length === 1 ? "" : "s") + " this year (up to about 5 is best).", sub:hpct == null ? "No habits yet." : "Habits this week: " + hpct + "%", open:"view:goals", go:"Open goals" },
+      { t:"Financial tracker", pill:bud.brighta && bud.reviewed ? pppPill("ok", "On track") : pppPill("due", "Due"), line:bud.brighta && bud.reviewed ? "Brighta up to date and budget reviewed last week." : "Last week: " + (bud.brighta ? "Brighta up to date, budget not reviewed yet." : "Brighta not marked up to date yet."), sub:"Monday night, together.", open:"rv:week", go:"Open the weekly review" },
+      { t:"PPP checklist", pill:pppPill("none", "Later"), line:"The 37-item checklist comes in a later update.", sub:"Review it each quarter." },
+      { t:"Review progress", pill:wk && wk.done ? pppPill("ok", "Weekly ✓") : pppPill("due", "Weekly due"), line:(wk && wk.done ? "Last week’s review is done." : "Last week’s review isn’t done yet.") + (quarterDue() ? " Quarterly review due." : ""), sub:"Weekly on Monday · monthly reset · quarterly · annual", open:"rv:week", go:"Start the weekly review" }
+    ];
+    html += '<div class="ppp-grid">' + steps.map(function(s, i){
+      return '<div class="ppp-step glass"' + (s.open ? ' data-act="ppp-go" data-to="' + s.open + '" role="button" tabindex="0"' : '') + '><div class="ppp-h"><span class="ppp-n">' + (i + 1) + '</span><b>' + esc(s.t) + '</b>' + s.pill + '</div>' +
+        '<div class="ppp-line">' + esc(s.line) + '</div><div class="muted small">' + esc(s.sub) + '</div>' + (s.go ? '<div class="ppp-open">' + esc(s.go) + ' →</div>' : '') + '</div>';
+    }).join("") + '</div>';
+    return html;
+  }
+  function resetHtml(){
+    var m = rsMonth || monthKey(), r = resetOf(m) || {}, p = r.p || {}, as = pillars(), pi = pppItem();
+    var hist = [monthAdd(m, -2), monthAdd(m, -1)].map(resetOf);
+    if(rsPillar >= as.length) rsPillar = 0;
+    var html = '<div class="hb-bar"><div class="hb-nav"><button data-act="rs-month" data-d="-1">‹</button><span>' + esc(monthName(m)) + '</span><button data-act="rs-month" data-d="1" ' + (m >= monthKey() ? "disabled" : "") + '>›</button></div><span class="pill">' + resetScored(r) + ' of ' + as.length + ' scored</span></div>';
+    html += '<div class="muted small rs-intro">Honestly assess where you are. Revisit monthly, or whenever a challenge comes up.</div>';
+    if(!as.length) return html + '<div class="glass empty" style="padding:18px">No areas yet. Add them on the Goals tab.</div>';
+    html += '<div class="seg light rs-tabs">' + as.map(function(a, i){ var done = p[a.id] && p[a.id].s; return '<button data-act="rs-pillar" data-i="' + i + '" class="' + (i === rsPillar ? "active" : "") + '">' + esc(String(a.name || "").split(" ")[0]) + (done ? " ✓" : "") + '</button>'; }).join("") + '</div>';
+    html += '<div class="rs-grid">' + as.map(function(a, i){
+      var x = p[a.id] || {}, c = a.color || "#6753A6", acts = resetActs(m, a.id), last = hist[1] && hist[1].p && hist[1].p[a.id] && hist[1].p[a.id].s;
+      var tips = RS_TIPS[a.id.replace("area-", "")] || RS_TIPS[String(a.name || "").toLowerCase()] || "";
+      var score = ""; for(var v = 1; v <= 10; v++) score += '<button data-act="rs-score" data-a="' + a.id + '" data-v="' + v + '" class="' + (x.s === v ? "on" : "") + '" aria-label="' + esc(a.name) + ' ' + v + ' out of 10">' + v + '</button>';
+      return '<div class="rs-card glass' + (i === rsPillar ? " on" : "") + '" style="--c:' + esc(c) + '">' +
+        '<div class="rs-h"><span class="rs-n">' + (i + 1) + '</span><b>' + esc(a.name) + '</b>' + (last ? '<span class="muted small">Last month ' + last + '</span>' : '') + '</div>' +
+        '<div class="lbl">How am I going</div><div class="rs-score">' + score + '</div>' +
+        '<div class="lbl">Where am I · what needs to change</div><textarea class="in" rows="3" data-rsn="' + a.id + '" data-m="' + m + '" placeholder="Your notes for this month">' + esc(x.n || "") + '</textarea>' +
+        (tips ? '<details class="rs-tips"><summary>Key points from the reset plan</summary><div>' + esc(tips) + '</div></details>' : '') +
+        '<div class="lbl">Actions (1–3) · go to Folio</div>' +
+        acts.map(function(t){ return '<div class="rs-act">' + checkBtn(!!t.done, "rs-act-tick", 'data-id="' + t.id + '"', t.text) + '<span class="rs-act-t' + (t.done ? ' done' : '') + '">' + esc(t.text) + '</span>' + (t.folio ? '<span class="rs-tag">In Folio</span>' : '<button class="rs-x" data-act="rs-act-del" data-id="' + t.id + '" aria-label="Remove">×</button>') + '</div>'; }).join("") +
+        (acts.length < 3 ? '<div class="rs-add"><input type="text" id="rs-new-' + a.id + '" placeholder="Add an action" data-rs-add="' + a.id + '"><button class="btn btn-soft btn-sm" data-act="rs-act-add" data-a="' + a.id + '" data-m="' + m + '">Add</button></div>' : '') +
+        '</div>';
+    }).join("") + '</div>';
+    html += '<div class="rs-nav"><button class="btn btn-soft" data-act="rs-pillar" data-i="' + (rsPillar - 1) + '" ' + (rsPillar === 0 ? "disabled" : "") + '>‹ ' + esc(rsPillar > 0 ? as[rsPillar - 1].name : "") + '</button><button class="btn btn-soft" data-act="rs-pillar" data-i="' + (rsPillar + 1) + '" ' + (rsPillar >= as.length - 1 ? "disabled" : "") + '>' + esc(rsPillar < as.length - 1 ? as[rsPillar + 1].name : "") + ' ›</button></div>';
+    var wmd = pi.wmd || {};
+    html += '<div class="rv-sec glass"><h3>What’s weighing me down</h3><div class="muted small" style="margin-bottom:8px">One per line. Review it each month.</div><div class="rs-wmd">' +
+      [["now", "Can do something about now"], ["start", "Can make a start on"], ["leave", "Can do nothing about — leave with the Lord"]].map(function(c){ return '<div><div class="lbl">' + c[1] + '</div><textarea class="in" rows="4" data-ppp="wmd.' + c[0] + '">' + esc(wmd[c[0]] || "") + '</textarea></div>'; }).join("") + '</div></div>';
+    html += '<div class="rv-sec glass"><h3>Gold advice</h3><div class="muted small" style="margin-bottom:8px">Counsel you’ve been given and want to keep close.</div><textarea class="in" rows="3" data-ppp="gold">' + esc(pi.gold || "") + '</textarea></div>';
+    var past = as.map(function(a){ var ss = hist.concat([r]).map(function(h){ return h && h.p && h.p[a.id] && h.p[a.id].s || "–"; }); return esc(a.name) + " " + ss.join(" → "); });
+    if(hist[0] || hist[1]) html += '<div class="muted small rs-hist">Last 3 months · ' + past.join(" · ") + '</div>';
+    return html;
+  }
+  function resetPut(m, aid, ch){
+    var r = resetOf(m) || { type:"reset", id:"rs-" + m, month:m, p:{} }, p = JSON.parse(JSON.stringify(r.p || {}));
+    p[aid] = Object.assign({}, p[aid] || {}, ch);
+    var nr = Object.assign({}, r, { p:p }); nr.done = resetScored(nr) >= pillars().length; if(nr.done && !r.doneAt) nr.doneAt = Date.now();
+    put(nr);
+  }
+  function pppSet(path, val){
+    var pi = JSON.parse(JSON.stringify(pppItem())), bits = path.split(".");
+    if(bits.length === 2){ pi[bits[0]] = pi[bits[0]] || {}; pi[bits[0]][bits[1]] = val; } else pi[path] = val;
+    put(pi);
+  }
+  function rsActAdd(aid, m){
+    var el = $("rs-new-" + aid), t = el ? el.value.trim() : ""; if(!t) return;
+    if(resetActs(m, aid).length >= 3){ toast("Three actions is plenty"); return; }
+    put({ type:"gtask", id:"gt-rs-" + uid(), space:mySpace(), goalId:"ppp-reset", areaId:aid, month:m, text:t, due:"", done:false, order:Date.now() });
+    renderReview();
+    var n = $("rs-new-" + aid); if(n) n.focus();
+  }
+  var pppActions = {
+    "ppp-go": function(el){ var to = el.dataset.to.split(":"); if(to[0] === "view") showView(to[1]); else { rvTab = to[1]; renderReview(); } window.scrollTo(0, 0); },
+    "ppp-edit": function(){
+      var pi = pppItem();
+      openSheet('<h2>My PPP</h2><p class="muted small">From your Strategy on a Page.</p>' +
+        '<div class="fld"><label>Mission</label><textarea class="in" id="ppp-mission" rows="3">' + esc(pi.mission || "") + '</textarea></div>' +
+        '<div class="fld"><label>Values (comma between each)</label><input type="text" id="ppp-values" value="' + esc((pi.values || []).join(", ")) + '"></div>' +
+        '<div class="fld"><label>Ultimate goal</label><textarea class="in" id="ppp-ultimate" rows="2">' + esc(pi.ultimate || "") + '</textarea></div>' +
+        '<div class="btn-row"><button class="btn btn-ink" data-act="ppp-save">Save</button></div>');
+    },
+    "ppp-save": function(){
+      put(Object.assign({}, pppItem(), { mission:$("ppp-mission").value.trim(), values:$("ppp-values").value.split(",").map(function(v){ return v.trim(); }).filter(Boolean).slice(0, 8), ultimate:$("ppp-ultimate").value.trim() }));
+      closeSheet(); toast("Saved");
+    },
+    "rs-month": function(el){ var m = monthAdd(rsMonth || monthKey(), +el.dataset.d); if(m > monthKey()) return; rsMonth = m; renderReview(); },
+    "rs-pillar": function(el){ var i = +el.dataset.i; if(i < 0 || i >= pillars().length) return; rsPillar = i; renderReview(); window.scrollTo(0, 0); },
+    "rs-score": function(el){ var m = rsMonth || monthKey(), v = +el.dataset.v, r = resetOf(m), cur = r && r.p && r.p[el.dataset.a] && r.p[el.dataset.a].s; resetPut(m, el.dataset.a, { s:cur === v ? 0 : v }); var y = window.scrollY; renderReview(); window.scrollTo(0, y); },
+    "rs-act-add": function(el){ rsActAdd(el.dataset.a, el.dataset.m); },
+    "rs-act-tick": function(el){ var t = get(mySpace(), el.dataset.id); if(!t) return; if(t.folio){ toast("Tick this one in Folio"); return; } patch(t, { done:!t.done, doneAt:!t.done ? today() : "" }); var y = window.scrollY; renderReview(); window.scrollTo(0, y); },
+    "rs-act-del": function(el){ var t = get(mySpace(), el.dataset.id); if(t && !t.folio){ del(t); var y = window.scrollY; renderReview(); window.scrollTo(0, y); } }
+  };
+  document.addEventListener("change", function(e){
+    var el = e.target; if(!el.dataset) return;
+    if(el.dataset.rsn){ resetPut(el.dataset.m, el.dataset.rsn, { n:el.value.trim() }); toast("Saved"); }
+    if(el.dataset.ppp){ pppSet(el.dataset.ppp, el.value.trim()); toast("Saved"); }
+  });
+  document.addEventListener("keydown", function(e){ if(e.key === "Enter" && e.target.dataset && e.target.dataset.rsAdd){ e.preventDefault(); rsActAdd(e.target.dataset.rsAdd, rsMonth || monthKey()); } });
+
   /* ================= Reviews: weekly · quarterly · annual · history (v3.6.0, Phase 5) ================= */
-  var rvTab = "week", rvAnnual = {};
+  var rvTab = "ppp", rvAnnual = {};
   function reviewQuarter(){ // the quarter being reviewed: the current one, or the one just ended (first 21 days after)
     var q = quarterOf(); var prev = quarterOf(dayKey(addDays(parseDay(q.start), -1)));
     return daysBetween(q.start, today()) < 21 ? prev : q;
@@ -2253,12 +2449,11 @@
   function annualDue(){ var m = new Date().getMonth(); return (m === 10 || m === 11 || (m === 0 && new Date().getDate() <= 21)) && !get(mySpace(), "ar-" + reviewYear()); }
 
   function renderReview(){
-    var tabs = [["week", "Weekly"], ["quarter", "Quarterly" + (quarterDue() ? " •" : "")], ["year", "Annual" + (annualDue() ? " •" : "")], ["history", "History"]];
+    var tabs = [["ppp", "PPP"], ["reset", "Reset" + (resetDue() ? " •" : "")], ["week", "Week"], ["quarter", "Quarter" + (quarterDue() ? " •" : "")], ["year", "Year" + (annualDue() ? " •" : "")], ["history", "History"]];
     var html = '<div class="seg light rv-tabs">' + tabs.map(function(t){ return '<button data-act="rv-tab" data-v="' + t[0] + '" class="' + (rvTab === t[0] ? "active" : "") + '">' + t[1] + '</button>'; }).join("") + '</div>';
-    if(rvTab === "week") html += renderWeeklyReview();
-    else if(rvTab === "quarter") html += quarterlyHtml();
-    else if(rvTab === "year") html += annualHtml();
-    else html += historyHtml();
+    if(rvTab === "ppp") html += pppHtml();
+    else if(rvTab === "reset") html += resetHtml();
+    else html += '<div class="rv-narrow">' + (rvTab === "week" ? renderWeeklyReview() : rvTab === "quarter" ? quarterlyHtml() : rvTab === "year" ? annualHtml() : historyHtml()) + '</div>';
     $("view-review").innerHTML = html;
   }
 
@@ -2649,7 +2844,7 @@
 
   /* ================= Taps, changes, typing ================= */
   var actions = {
-    "go": function(el){ showView(el.dataset.v); },
+    "go": function(el){ if(el.dataset.v === "review") rvTab = "week"; showView(el.dataset.v); },   // v3.15.0: "Tonight: weekly review" opens the Week tab, not the PPP overview
     "plan": function(el){ setPref("plan", el.dataset.k); renderHome(); },
     "saver-tick": function(el){ var id = el.dataset.id, was = !!doneToday()[id]; markDone(id, !was); buzz(15); renderHome(); renderHero("home"); if(!was){ var b = document.querySelector('[data-act="saver-tick"][data-id="'+id+'"]'); if(b) b.classList.add("pop"); } },
     "scribe-open": function(){ openSheet('<h2>Scribing</h2><p class="muted small">' + fmtDay(today(), { weekday:"long", day:"numeric", month:"long" }) + '</p>' + scribeHtml(today())); },
@@ -2689,7 +2884,7 @@
     "ms-tick": function(el){ var m = get("hh", el.dataset.id); if(!m) return; patch(m, { done:!m.done, doneAt:!m.done ? today() : "" }); buzz(15); render(); },
     "ms-del": function(el){ var m = get("hh", el.dataset.id); if(m && confirm("Delete this milestone?")){ del(m); renderGoals(); } },
     "rv-week": function(el){ var cur = rvWeek || mondayOf(); var n = dayKey(addDays(parseDay(cur), 7 * (+el.dataset.d))); rvWeek = n > mondayOf() ? mondayOf() : n; renderReview(); },
-    "rv-open": function(el){ rvWeek = el.dataset.week; renderReview(); window.scrollTo(0, 0); },
+    "rv-open": function(el){ rvWeek = el.dataset.week; rvTab = "week"; if($("sheet").classList.contains("open")) closeSheet(); if(currentView !== "review") showView("review"); else renderReview(); window.scrollTo(0, 0); },
     "rv-save": function(el){ saveReview(el.dataset.week); },
     "sync-now": function(){ sync().then(function(){ renderSettings(); toast(syncState === "ok" ? "Up to date" : (syncErr || "Couldn't sync")); }); },
     "sign-in-sheet": function(){ signInSheet(); },
@@ -2715,7 +2910,7 @@
     "install": function(){ if(!installEvt) return; installEvt.prompt(); installEvt.userChoice.then(function(){ installEvt = null; renderInstall(); }); },
     "sheet-close": function(){ closeSheet(); }
   };
-  Object.assign(actions, readActions, goalActions, reviewActions, {
+  Object.assign(actions, readActions, goalActions, reviewActions, pppActions, {
     "s-resume": function(){ showSession(); },
     "s-end": function(){ if(confirm("End this morning's session? Steps you've done stay ticked.")) endSession(); },
     "s-to-goals": function(){ hideSession(); showView("goals"); window.scrollTo(0, 0); }
@@ -2746,7 +2941,7 @@
   });
   document.addEventListener("keydown", function(e){ if(e.key === "Enter" && e.target.id === "si-pin") actions["sign-in"](); });
   document.addEventListener("input", function(e){ if(e.target.id === "wb-find") wbFind(e.target.value); var box = e.target.closest && e.target.closest(".s-scribe"); if(box && e.target.dataset.sc) scribeSave(box); });
-  document.querySelectorAll("#tabbar button").forEach(function(b){ b.addEventListener("click", function(){ rvWeek = null; showView(b.dataset.view); }); });
+  document.querySelectorAll("#tabbar button").forEach(function(b){ b.addEventListener("click", function(){ rvWeek = null; if(b.dataset.view === "review") rvTab = "ppp"; showView(b.dataset.view); }); });
   $("btn-settings").addEventListener("click", function(){ showView("more"); });
   $("btn-start").addEventListener("click", function(){ if(session && session.hidden) showSession(); else startSession(getPlanKey()); });
   window.addEventListener("online", function(){ if(signedIn()) sync(); });

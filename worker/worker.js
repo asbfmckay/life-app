@@ -5,6 +5,9 @@
  * WORKER_VERSION should match APP_VERSION in index.html.
  *
  * Changelog
+ * v3.15.0 (2026-12-07) — PPP reset actions. Andrew: "keep this framework… the 5 point reset is very important". /link/goals
+ *   also sends the monthly reset's actions (gtask with goalId 'ppp-reset', plus area name and month) so Folio can bring
+ *   them across. Folio before its PPP update skips them (no matching goal), so nothing changes there until then.
  * v3.13.0 (2026-12-07) — Goal horizons. Andrew: "rather than just by Shared & Mine it should be by the Goal Type eg Faith,
  *   Family etc… How can we display longer term goals that don't necessarily have tasks yet - it might be 3 year goals, 10 year
  *   goals etc?" /link/goals now also sends each goal's horizon ('year' | '3y' | '10y') and feeds (the goal id it builds towards).
@@ -39,7 +42,7 @@
  *   - Sync is per item, newest `updatedAt` wins. Deletes are kept as tombstones.
  *   - A daily snapshot of each space is kept (last 14) as a safety net.
  */
-const WORKER_VERSION = '3.13.0';
+const WORKER_VERSION = '3.15.0';
 
 // The household. `pin` names the secret that holds that person's PIN.
 const PROFILES = [
@@ -140,8 +143,8 @@ async function linkRoute(req, url, env, cors) {
       area: (areas[g.areaId] || {}).name || '', color: (areas[g.areaId] || {}).color || '', why: g.why || '', horizon: ['3y', '10y'].includes(g.horizon) ? g.horizon : 'year', feeds: g.feeds || '',
       sum: sums[g.id] ? { label: sums[g.id].label || '', pct: sums[g.id].pct || 0, pace: sums[g.id].pace || '', s: sums[g.id].s || '', next: sums[g.id].next || '', at: sums[g.id].updatedAt || 0 } : null }));
     const ids = new Set(goalsAll.map(g => g.id));
-    const tasks = spaces.flatMap(sp => live(sp, 'gtask')).filter(t => ids.has(t.goalId) && !t.folio)
-      .map(t => ({ id: t.id, goalId: t.goalId, text: t.text || '', due: t.due || '', done: !!t.done, doneAt: t.doneAt || '' }));
+    const tasks = spaces.flatMap(sp => live(sp, 'gtask')).filter(t => (ids.has(t.goalId) || t.goalId === 'ppp-reset') && !t.folio)
+      .map(t => ({ id: t.id, goalId: t.goalId, text: t.text || '', due: t.due || '', done: !!t.done, doneAt: t.doneAt || '', area: t.goalId === 'ppp-reset' ? ((live('hh', 'area').find(a => a.id === t.areaId) || {}).name || '') : undefined, month: t.month || undefined }));   // v3.15.0: reset actions too (goalId ppp-reset); Folio places them under PPP > Reset actions
     return json({ who, goals, tasks, now: Date.now() }, 200, cors);
   }
   if (url.pathname === '/link/push' && req.method === 'POST') {
