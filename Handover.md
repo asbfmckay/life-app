@@ -1,6 +1,6 @@
 # Life App — Handover
 
-**Live site:** https://asbfmckay.github.io/life-app/ (repo actually renamed on GitHub 23 Nov 2026; the old /asm-miracle-morning/ address no longer works — reinstall the home-screen icon from the new address)
+**Live site:** https://life.abmco.net/ (since 9 Dec 2026; GitHub Pages custom domain, Cloudflare CNAME `life` → asbfmckay.github.io, DNS only). Before that: https://asbfmckay.github.io/life-app/ (repo actually renamed on GitHub 23 Nov 2026; the old /asm-miracle-morning/ address no longer works — reinstall the home-screen icon from the new address)
 **Repo:** github.com/asbfmckay/life-app (renamed from asm-miracle-morning; GitHub Pages, served from `main`, repo root). The local folder keeps its old name `asm-miracle-morning`, which is fine.
 **App name:** Life (was Miracle Morning → Miracle Life). "Miracle Morning" is still the name of the morning routine inside the app.
 **API Worker:** `life-api` on your own Cloudflare account (andrew.bronnia@gmail.com, same as Folio/Brighta) → https://life-api.andrew-bronnia.workers.dev
@@ -17,7 +17,91 @@ Life App\
     worker\worker.js, worker\wrangler.toml   ← the API Worker (deployed separately, see below)
 ```
 
-## Where we are: All 5 spec phases built — v3.11.0 (4 Dec 2026). Waiting on Andrew's testing and feedback (last checked 27 Nov 2026). Brighta status to be linked once Brighta is live.
+## Where we are: All 5 spec phases built — v3.12.2 (7 Dec 2026).
+
+**State (checked 7 Dec 2026):** life-api **3.12.0** is deployed; **3.13.0 written, needs `npx wrangler deploy`** (goal horizons). The app files (v3.12.0) are pushed (7 Dec 2026, 08:19). The Folio link is **working** (confirmed 7 Dec 2026, 10:02, after a fresh LINK_KEY on both sides). `new-build\` is older than the repo (v3.1) — the repo folder is the working copy now. Waiting on Andrew's testing and feedback (last checked 27 Nov 2026). Brighta status to be linked once Brighta is live.
+
+### Steps on Today's Health card (7 Dec 2026) — fixed in the Health & Fitness worker
+- Keys reset 7 Dec: new `LIFE_READ_KEY` (health-coach) = `HF_READ_KEY` (life-api); health-coach `/summary` answers 401 without it, so the route is live.
+- Cause: health-coach's `lifeSummary()` sent `today` from the `latest` snapshot, which is the last day touched in a sync (often yesterday); the Life App only shows steps dated today. Now reads `day:<Sydney date>`, falling back to `latest` only if it's today. H&F worker VERSION 2026-12-07a. Deploy: `cd "…\Health & Fitness App\worker"` → `npx wrangler deploy`.
+
+### v3.17.2 (9 Dec 2026) — new address life.abmco.net (Worker change: deploy)
+- Life App at **https://life.abmco.net/**; Health & Fitness at **https://health.abmco.net/** (its own move, 8 Dec). They no longer share browser storage, so today's workout and weigh-ins now come from the server link (`/hf/summary`), which also carries the H&F week `plans` (H&F worker change, 9 Dec). The same-storage read stays as a fallback. `HF_DEFAULT` → https://health.abmco.net/.
+- H&F's Done bar returns `ret#done=<rid>`; Bible (1.8.1) and H&F both accept `https://*.abmco.net/` as a return address.
+- life-api `ALLOWED_ORIGINS = "https://life.abmco.net,https://asbfmckay.github.io"` → `npx wrangler deploy`.
+- Each phone: open life.abmco.net, sign in with your PIN, add to home screen (storage is per address; synced data comes back from the server).
+- The page is public (as on github.io); data is behind the PIN. Seeded goal/affirmation text in index.html is visible in the page source.
+
+### v3.17.1 (8 Dec 2026) — Folio link → folio.abmco.net (app only)
+- Andrew moved Folio to folio.abmco.net. `FOLIO_URL` updated. Files: `index.html` (APP_VERSION 3.17.1), `sw.js` (CACHE mm-v3-17-1). Push the life-app repo.
+
+### v3.17.0 (7 Dec 2026) — PPP checklist, Strategy on a Page, Weekly Habits Scoreboard (app only, no Worker change)
+- Andrew: "yes keep going" (step 4 of the PPP plan).
+- **PPP checklist** (PPP › "PPP checklist" card, `rvTab` "check"): the PPP Checklist V12 — 10 sections, 44 items, as short reminders in our own words with the document's numbers (1.1 … 10.6). Tick when in place; tap an item to add notes; "Mark reviewed" (quarterly). Stored in `pppck` (own space: `done` {ref: date}, `notes` {ref: text}, `reviewedAt`). The overview card shows x / 44 and the next unticked item. (The earlier "37" was a miscount; the V12 checklist has 44.)
+- **Strategy on a Page** (`rvTab` "sop", link on the Goals & habits card): mission, values (now up to 5), ultimate goal; then long-term (3 / 10 year) and short-term (this year) goals in columns Moral · Family · Financial · Health · Professional / other, read from the goals you already have (area ids area-faith / family / financial / health; anything else is "other"). SMART reminder.
+- **Weekly Habits Scoreboard** (`rvTab` "score"; link on the Goals & habits card and "Weekly scoreboard →" on Habits): your habits × Mon–Sun (✓ done, – skipped, ✗ missed so far), tally against each habit's weekly target, %, weekly total; then this year's weekly averages (last 12 shown) and the year average. A habit counts from the week it was added.
+- The PPP tab stays highlighted on these pages; each has "‹ My PPP".
+- Files: `index.html` (APP_VERSION 3.17.0), `sw.js` (CACHE mm-v3-17-0). Push the life-app repo (after the 3.16.0 Worker deploy).
+
+### v3.16.0 (7 Dec 2026) — Milestones and 90-day sprints over the Folio link (Worker change: deploy)
+- Andrew: "Yes go" (step 3). Earlier: "I think having Milestones in Folio is important. Can we also setup a 90 Sprint arrangement as well" — milestones in both apps, one copy kept here; sprints = calendar quarters; 1–3 focus goals.
+- life-api: `/link/goals` adds `ms` (milestones of the goals it sends) and `sprints` (the person's `sprint` items); `/link/push` takes `ms` ops (add with Folio's id `ms-f…` / edit text, due, done / del) and `sprint` {q 'YYYY-Qn', goals ≤3 known goal ids, targets} saved as `sprint` `sp-<q>` in `u:<who>`.
+- App: PPP › Goals & habits shows "Sprint n, day x: focus goals". Weekly review gets a Sprint box (saved as `sprint` on the review) when the current sprint has focus goals. Sprints are chosen in Folio (Goals page).
+- Note: this app's quarterly review uses Dec–Feb style quarters; sprints use calendar quarters (Andrew's choice).
+- Files: `index.html` (APP_VERSION 3.16.0), `sw.js` (CACHE mm-v3-16-0), `worker/worker.js` (WORKER_VERSION 3.16.0). **Deploy life-api, then push the life-app repo.**
+
+### v3.15.0 (7 Dec 2026) — PPP tab, monthly Five-Point Reset, desktop layout, white background (Worker change: deploy)
+- Andrew: "Go for it! Life App needs to be suitable for desktop as well." / "Just look like a lot of yellow/cream in the background" / "go for it" (step 1 of the PPP plan).
+- **Review tab is now PPP** (wheel icon). Tabs inside: PPP · Reset · Week · Quarter · Year · History. Weekly / quarterly / annual / history are unchanged. "Tonight: weekly review → Start" and "Open this week" still go straight to the Week tab.
+- **PPP overview**: Mission / Values / Ultimate goal (Edit sheet) and the six PPP steps with a status each: 1 Support crew (next update, in Folio), 2 Reset (x of 5 scored this month), 3 Goals & habits (this-year goals, habits % this week), 4 Financial tracker (last week's Brighta + budget ticks), 5 Checklist (later), 6 Review (last week's review, quarterly due). Tapping a step opens its place.
+- **Five-Point Reset** (monthly, own space, `reset` item `rs-YYYY-MM`): per area a 1–10 score (tap again to clear) and notes, key points from the reset plan, and 1–3 actions. Areas = `pillars()` = areas without the Anchor. Phone: one area at a time (tabs + ‹ › buttons); desktop: all five side by side. Below: What's weighing me down (now / make a start / leave with the Lord) and Gold advice, saved in the `ppp` item (own space). Month ‹ › to look back; last 3 months' scores at the foot.
+- **Reset actions → Folio**: each is a `gtask` with `goalId: "ppp-reset"`, `areaId`, `month`. life-api `/link/goals` now sends them too (with area name and month). Folio places them under PPP › Reset actions in its next update; until then Folio skips them and they just live here.
+- **Desktop (≥1000px)**: the tab bar becomes a side menu (232px), content up to 1120px wide, Today in two columns, other tabs capped at 880px. Phone unchanged.
+- **White background**: `--bg` #FFFFFF, drifting colour blobs hidden on the main screens (the morning session keeps its own), card borders #ECEAE6, callouts neutral, sheet white.
+- Files: `index.html` (APP_VERSION 3.15.0), `sw.js` (CACHE mm-v3-15-0), `worker/worker.js` (WORKER_VERSION 3.15.0). **Deploy life-api, then push the life-app repo.**
+
+### v3.14.0 (7 Dec 2026) — Areas are the five PPP pillars (app only, no Worker change)
+- Andrew: "Yes Moral instead of Faith is good" (aligning the Life App areas with the PPP 5-Point Reset: Moral, Family, Financial, Health, Care for Others).
+- `maybeAreasPPP()` (owner's device, once, marker item `mark` `areas-ppp` in hh): renames `area-faith` → **Moral** (id unchanged, so goals keep their area), orders Moral 1 · Family 2 · Financial and purpose 3 · Health 4, adds **Care for Others** (`area-care`, #C9822E, order 5). `SEED_AREAS` updated the same way for a fresh install. "Financial and purpose" kept its name (not asked to change).
+- Folio picks the new names up on its next goals sync.
+- Next (designs drafted, waiting on Andrew): PPP tab (6-step wheel), monthly Five-Point Reset, desktop layout; Folio crew + meetings.
+- Files: `index.html` (APP_VERSION 3.14.0), `sw.js` (CACHE mm-v3-14-0). Push the life-app repo.
+
+### v3.13.0 (7 Dec 2026) — Goal horizons: this year, 3 years, 10 years (Worker change: deploy)
+- Andrew (about Folio's Goals page): "Need to be able to sort in different ways - eg rather than just by Shared & Mine it should be by the Goal Type eg Faith, Family etc… How can we display longer term goals that don't necessarily have tasks yet - it might be 3 year goals, 10 year goals etc?"
+- **Goal form:** new **Horizon** (This year / 3 years / 10 years; field `horizon`, unset = this year) and **Feeds into** (`feeds` = id of a 3- or 10-year goal). For a 3- or 10-year goal the measurement fields hide (`#gf-meas`), it saves as a milestones goal, and its due date moves to the end of that year (unless you set a later one).
+- **Goals tab:** long-term goals are simple cards (`.g-long`: horizon badge in the area colour, title, "By 2036 · why"), listed after the area's this-year goals. `goalPace` says "3 years goal" / "10 years goal" instead of pace. Helpers `HZ`, `hzOf`, `longTerm`.
+- **life-api 3.13.0:** `/link/goals` also sends `horizon` and `feeds`, so Folio (v130) can show Area / Horizon / Who views.
+- Files: `index.html` (APP_VERSION 3.13.0), `sw.js` (CACHE mm-v3-13-0), `worker/worker.js` (WORKER_VERSION 3.13.0).
+- **Deploy:** `cd "…\Life App\asm-miracle-morning\worker"` → `npx wrangler whoami` → `npx wrangler deploy`. Push the life-app repo. Tested in a browser: new 10-year goal → no measurement fields, due 31 Dec 2036, card "10 years · By 2036".
+
+### v3.12.2 (7 Dec 2026) — White Book history tidies itself (app only)
+- Reading → White Book: **Other White Books** (others on the go), then **Earlier** = last 5 finished. The rest fold into **All read (n)**, grouped by year (newest first, count per year), with a **Find by number** box (searches all finished ones, opens matching years). Nothing deleted. Previously Earlier was capped at 8, so older ones weren't visible at all.
+- Finish date = `closedAt`, else last logged day, else start (`wbEndDate()`). Rows: `wbHistRow()`; search: `wbFind()` via the input listener.
+- **Not yet pushed** (with v3.12.1): push life-app in GitHub Desktop.
+- Files: `index.html` (APP_VERSION 3.12.2), `sw.js` (CACHE mm-v3-12-2).
+
+### v3.12.1 (7 Dec 2026) — White Book "read up to" in the morning session (app only, no Worker change)
+- Andrew: update where he's read up to in the White Book without leaving the Miracle Morning screen. The session's Reading step now shows "WBxxxx · read to page N of M" with a **Read up to page** box + **Update** under the White Book row (`sWbUpto()`); same `r-wb-upto` action as the Reading tab (input chosen by `data-in`). A toast confirms; the step refreshes in place.
+- Pushed together with v3.12.2.
+- Files: `index.html` (APP_VERSION 3.12.1), `sw.js` (CACHE mm-v3-12-1).
+
+### v3.12.0 (4 Dec 2026) — Folio link: goals ↔ tasks (Worker change: deploy + LINK_KEY)
+- Andrew: "linking the task list to align with our Goals set in the Life App… clear as to what our personal goals are and what our shared goals are. Happy to work in lists". Goals are still set here; **every goal becomes a list in Folio** (Shared goals in Folio's Shared space, Just-me goals in that person's Personal space) and **the steps live in Folio**. Folio (v118) has the details.
+- **life-api** `/link/goals?who=` and `/link/push` — for Folio's API Worker only, behind the secret **`LINK_KEY`** (same value as Folio's `LIFE_LINK_KEY`; Andrew types it: `npx wrangler secret put LINK_KEY`). `who` = andrew | bronnia; it sees exactly that person's view (`hh` + their `u:`). Push: `log` → one `glog` per step ticked in Folio (`gl-f-<folio task>`, note "Step done: …", `v` empty so counts and weights never move); `steps` → `fsteps` `fs-<goal>` (Folio's steps for that goal); `imported` → `gtask.folio = true`.
+- **App**: goal page "Steps · kept in Folio" lists Folio's steps read-only (tick → opens Folio at that goal's list); "Due today" on Today includes them; tasks added here (and the weekly review's next step) still save as `gtask` and Folio brings them across on its next sync, then they're hidden here (`folio:true`, never deleted). Each goal's progress summary is saved as `gsum` `gs-<goal>` (label, pct, pace, next milestone) for Folio to show — shared goals from the owner's phone only, so two phones never take turns overwriting it. `#goal=<id>` opens that goal (Folio's "Open in Life App"), waiting for the first sync if needed.
+- Bronnia: her Folio sign-in (Google) isn't set up yet, so for now only Andrew's goals reach Folio. Shared goals already show for her in Folio once she signs in there; her Just-me goals once Folio's `LIFE_BRONNIA_EMAIL` is set.
+- Tested end to end against Folio's Worker (both under Node) and both apps in a browser.
+- Files: `index.html` (APP_VERSION 3.12.0), `sw.js` (CACHE mm-v3-12-0), `worker/worker.js` (WORKER_VERSION 3.12.0), `worker/wrangler.toml` (comment for LINK_KEY).
+
+- Fix after the first live try: the link key is trimmed before comparing (PowerShell's `$k | npx wrangler secret put` stores a trailing line break, so the keys never matched). Redeploy life-api; no new key needed.
+
+### Your steps for v3.12.0 (with Folio v118)
+1. Make up a long random key (40+ letters and numbers). Never paste it in chat.
+2. `cd "…\Life App\asm-miracle-morning\worker"` → `npx wrangler whoami` (andrew.bronnia@gmail.com) → `npx wrangler secret put LINK_KEY` (paste the key) → `npx wrangler deploy`. Check /health shows 3.12.0.
+3. `cd "…\Folio App\worker"` → `npx wrangler secret put LIFE_LINK_KEY` (the same key) → `npx wrangler deploy`.
+4. Push both repos in GitHub Desktop (life-app and Folio).
+5. Open the Life App once (it saves the progress summaries), then Folio: Shared goals and My goals appear in the menu within a minute.
 
 ### Worker data store (4 Dec 2026)
 - life-api's KV namespace is **DB, id `2762b00d622341ac87fd459ae4949c2e`**. `wrangler.toml` had been overwritten with the placeholder, which blocked the v3.5.0 deploy. Never put the placeholder back or run `kv namespace create` (it would point the app at an empty store). When updating worker files, keep the user's `wrangler.toml`.

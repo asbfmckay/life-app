@@ -5,6 +5,7 @@
  * WORKER_VERSION should match APP_VERSION in index.html.
  *
  * Changelog
+ * v3.18.0 (2026-12-09) — PIN lock screen: POST /auth/pin with just {pin} finds the profile by PIN.
  * v3.16.0 (2026-12-07) — Milestones and 90-day sprints over the Folio link. Andrew: "I think having Milestones in Folio is
  *   important. Can we also setup a 90 Sprint arrangement as well" (chosen: milestones in both apps, one copy kept here; sprints
  *   = calendar quarters; 1–3 focus goals). /link/goals adds `ms` and `sprints`; /link/push takes `ms` ops (add / edit / del)
@@ -46,7 +47,7 @@
  *   - Sync is per item, newest `updatedAt` wins. Deletes are kept as tombstones.
  *   - A daily snapshot of each space is kept (last 14) as a safety net.
  */
-const WORKER_VERSION = '3.16.0';
+const WORKER_VERSION = '3.18.0';
 
 // The household. `pin` names the secret that holds that person's PIN.
 const PROFILES = [
@@ -205,7 +206,20 @@ async function linkRoute(req, url, env, cors) {
 /* ---------------- sign-in ---------------- */
 async function pinLogin(req, env, cors) {
   const b = await req.json().catch(() => ({}));
-  const p = PROFILES.find(x => x.uid === b.uid), pin = String(b.pin || '').trim();
+  const pin = String(b.pin || '').trim();
+  // v3.18.0: the lock screen sends just the PIN; it decides who you are. Wrong PINs then count
+  // against your connection only (10 in 15 minutes), not against a profile.
+  if (!b.uid) {
+    const ip = req.headers.get('CF-Connecting-IP') || 'x', ik = 'failip:' + ip;
+    const ipFails = +(await env.DB.get(ik)) || 0;
+    if (ipFails >= 10) return json({ error: 'Too many wrong PINs. Wait 15 minutes and try again.' }, 429, cors);
+    const who = /^\d{4,8}$/.test(pin) ? PROFILES.find(x => { const w = String(env[x.pin] || '').trim(); return /^\d{4,8}$/.test(w) && safeEq(pin, w); }) : null;
+    if (!who) { await env.DB.put(ik, String(ipFails + 1), { expirationTtl: 900 }); return json({ error: 'Wrong PIN.' + (ipFails >= 6 ? ' ' + (9 - ipFails) + ' tries left.' : '') }, 401, cors); }
+    const token = rand(32);
+    await env.DB.put('sess:' + token, JSON.stringify({ uid: who.uid, created: Date.now() }), { expirationTtl: SESSION_DAYS * 86400 });
+    return json({ token, user: pub(who), people: PROFILES.map(pub) }, 200, cors);
+  }
+  const p = PROFILES.find(x => x.uid === b.uid);
   if (!p) return json({ error: 'Pick your profile.' }, 400, cors);
   const want = String(env[p.pin] || '').trim();
   if (!/^\d{4,8}$/.test(want)) return json({ error: p.name + "'s PIN hasn't been set up yet." }, 400, cors);

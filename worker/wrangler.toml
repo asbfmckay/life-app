@@ -12,7 +12,7 @@ id = "2762b00d622341ac87fd459ae4949c2e"
 
 [vars]
 # Where the app is served from (no trailing slash). Add more, comma-separated, if the address changes.
-ALLOWED_ORIGINS = "https://asbfmckay.github.io"
+ALLOWED_ORIGINS = "https://life.abmco.net,https://asbfmckay.github.io"
 # The Health & Fitness worker (read-only summary). Its key is the secret HF_READ_KEY.
 HF_URL = "https://health-coach.andrew-bronnia.workers.dev"
 # v3.12.0: the Folio link (/link/*) needs the secret LINK_KEY — the same value as Folio's LIFE_LINK_KEY.
