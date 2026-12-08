@@ -714,7 +714,7 @@
 <script>
 (function(){
   "use strict";
-  var APP_VERSION = "3.17.0";
+  var APP_VERSION = "3.17.1";
   // The API Worker (Cloudflare). Change in Settings → Account if it ever moves.
   var DEFAULT_API = "https://life-api.andrew-bronnia.workers.dev";
 
@@ -1841,7 +1841,7 @@
   // v3.12.0: steps for a goal now live in Folio (Andrew: "linking the task list to align with our Goals"). Folio sends
   // them back as one `fsteps` item per goal (fs-<goal>); they show here read-only, ticked in Folio. Tasks added here are
   // picked up by Folio on its next sync and then hidden (folio:true).
-  var FOLIO_URL = "https://folio.andrew-bronnia.workers.dev/";
+  var FOLIO_URL = "https://folio.abmco.net/";   // v3.17.1: Folio moved to its own address
   function folioSteps(gId){ var f = all("fsteps").filter(function(x){ return x.goalId === gId && (x.space === "hh" || x.space === mySpace()); })[0];
     return f ? (f.steps || []).map(function(st, k){ return { id:"fs:" + st.id, text:st.title, due:st.due || "", done:!!st.done, doneAt:st.doneAt || "", folio:true, goalId:gId, space:f.space, order:k }; }) : []; }
   function hasFolioSteps(gId){ return all("fsteps").some(function(x){ return x.goalId === gId; }); }
