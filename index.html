@@ -613,6 +613,27 @@
   .rs-score{grid-template-columns:repeat(5,minmax(0,1fr))}
   .rs-wmd{grid-template-columns:repeat(3,minmax(0,1fr))}
 }
+
+  /* ---------- Desktop polish (v3.19.0) ---------- */
+  .tb-brand{ display:none; }
+  @media (min-width:1000px){
+    .tabbar{ padding-top:22px !important; }
+    .tb-brand{ display:flex; align-items:center; gap:10px; padding:4px 10px 22px; margin-bottom:6px; color:#C9971C; font-weight:600; font-size:14px; letter-spacing:.24em; text-transform:uppercase; }
+    .tb-brand svg{ width:30px; height:22px; } .tb-brand span{ color:var(--ink); }
+    .hero .brand{ visibility:hidden; }
+    .hero{ padding-top:16px !important; padding-bottom:8px; }
+    .hero-title{ font-size:26px; } .hero-sub{ font-size:14px; margin-top:2px; } .hero-date{ margin-top:0; }
+    #view-goals{ max-width:1100px; }
+    .g-cards{ display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap:10px; margin-bottom:6px; }
+    .g-cards .g-card{ margin-bottom:0; height:100%; }
+    .gp-grid{ display:grid; grid-template-columns:minmax(0,1.35fr) minmax(0,1fr); gap:14px; align-items:start; }
+    .gp-main .g-hero{ margin-bottom:12px; }
+    .gchart{ max-height:230px; margin-top:8px; }
+    .rv-sec{ padding:12px 16px; margin-bottom:10px; }
+    .rv-sec h3{ margin-bottom:6px; }
+    .ms{ padding-top:7px; padding-bottom:7px; }
+    textarea.in{ min-height:0; }
+  }
   /* ---------- PIN lock (v3.18.0) ---------- */
   #lock{ position:fixed; inset:0; z-index:999; display:flex; flex-direction:column; align-items:center; justify-content:center; padding:32px 32px 48px;
     background:radial-gradient(120% 80% at 50% 0%, #FBEFC8 0%, #F8F2E8 55%, #F4ECDD 100%); color:var(--ink); }
@@ -691,6 +712,7 @@
 </div>
 
 <nav class="tabbar five" id="tabbar">
+  <div class="tb-brand"><svg viewBox="0 0 56 40" fill="none"><path d="M12 34a16 16 0 0132 0z" fill="currentColor"/><g stroke="currentColor" stroke-width="4" stroke-linecap="round"><line x1="28" y1="4" x2="28" y2="11"/><line x1="12" y1="10" x2="16" y2="15"/><line x1="44" y1="10" x2="40" y2="15"/><line x1="3" y1="22" x2="9" y2="24"/><line x1="53" y1="22" x2="47" y2="24"/></g></svg><span>Life</span></div>
   <button data-view="home" class="active"><span class="tab-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 18h16"/><path d="M7 18a5 5 0 0110 0"/><path d="M12 6v3M5.5 9.5l2 2M18.5 9.5l-2 2"/></svg></span>Today</button>
   <button data-view="reading"><span class="tab-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 6.5C10 5 7 4.5 3 5v13c4-.5 7 0 9 1.5 2-1.5 5-2 9-1.5V5c-4-.5-7 0-9 1.5z"/><path d="M12 6.5v13"/></svg></span>Reading</button>
   <button data-view="habits"><span class="tab-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="4.5" width="17" height="16" rx="3"/><path d="M3.5 9.5h17M8 2.5v4M16 2.5v4"/><path d="M8.5 14.5l2.2 2.2 4.8-4.7"/></svg></span>Habits</button>
@@ -737,7 +759,7 @@
 <script>
 (function(){
   "use strict";
-  var APP_VERSION = "3.18.3";
+  var APP_VERSION = "3.19.0";
   // The API Worker (Cloudflare). Change in Settings → Account if it ever moves.
   var DEFAULT_API = "https://life-api.andrew-bronnia.workers.dev";
 
@@ -1956,7 +1978,8 @@
   function goalChart(g){
     var pace = pacePoints(g), pts = goalSeries(g), pr = goalProgress(g);
     if(g.source === "wb" || pace.length < 2) return "";
-    var W = 320, H = 140, L = 34, R = 8, T = 10, B = 22, d0 = parseDay(pace[0][0]), d1 = parseDay(pace[pace.length - 1][0]);
+    var wide = window.matchMedia && matchMedia("(min-width:1000px)").matches;
+    var W = wide ? 560 : 320, H = wide ? 170 : 140, L = 34, R = 8, T = 10, B = 22, d0 = parseDay(pace[0][0]), d1 = parseDay(pace[pace.length - 1][0]);
     var vals = pace.map(function(p){ return p[1]; }).concat(pts.map(function(p){ return p[1]; })); vals.push(pr.cur);
     var lo = Math.min.apply(null, vals), hi = Math.max.apply(null, vals); if(hi === lo) hi = lo + 1; var pad = (hi - lo) * .08; lo -= pad; hi += pad;
     var x = function(d){ return L + (W - L - R) * Math.max(0, Math.min(1, (parseDay(d) - d0) / ((d1 - d0) || 1))); }, y = function(v){ return T + (H - T - B) * (1 - (v - lo) / (hi - lo)); };
@@ -1964,7 +1987,7 @@
     var act = [[pace[0][0], pr.start]].concat(pts.map(function(p){ return [p[0] < pace[0][0] ? pace[0][0] : p[0], p[1]]; }));
     if(g.kind !== "measure" && act[act.length - 1][0] < today()) act.push([today(), pr.cur]);
     var tx = x(today()), color = areaOf(g).color || "#6753A6";
-    var fmtY = function(v){ return Math.round(v).toLocaleString("en-AU"); };
+    var span = Math.abs(hi - lo), fmtY = function(v){ return (Math.round(v * (span < 20 ? 10 : 1)) / (span < 20 ? 10 : 1)).toLocaleString("en-AU"); };
     return '<svg class="gchart" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Progress against pace">' +
       '<line x1="' + L + '" x2="' + (W - R) + '" y1="' + y(hi - pad) + '" y2="' + y(hi - pad) + '" stroke="rgba(46,43,40,.06)"/><line x1="' + L + '" x2="' + (W - R) + '" y1="' + y(lo + pad) + '" y2="' + y(lo + pad) + '" stroke="rgba(46,43,40,.06)"/>' +
       '<text x="' + (L - 6) + '" y="' + (y(hi - pad) + 4) + '" text-anchor="end" font-size="10" fill="#ABA59C">' + fmtY(hi - pad) + '</text><text x="' + (L - 6) + '" y="' + (y(lo + pad) + 4) + '" text-anchor="end" font-size="10" fill="#ABA59C">' + fmtY(lo + pad) + '</text>' +
@@ -2000,7 +2023,7 @@
       var gs = areaGoals(a.id).slice().sort(function(x, y){ return HZ_RANK[hzOf(x)] - HZ_RANK[hzOf(y)]; });
       html += '<div class="area-head"><span class="dot" style="background:' + esc(a.color || "#999") + '"></span><h3>' + esc(a.name) + '</h3><button class="link-btn" data-act="area-edit" data-id="' + a.id + '">Vision & affirmation</button></div>' +
         (av(a).vision ? '<details class="vision-d"><summary>10-year vision</summary><div class="vision">' + esc(av(a).vision) + '</div></details>' : "") +
-        (gs.length ? gs.map(goalCard).join("") : '<div class="muted small" style="margin:0 6px 10px">No goals here yet.</div>');
+        (gs.length ? '<div class="g-cards">' + gs.map(goalCard).join("") + '</div>' : '<div class="muted small" style="margin:0 6px 10px">No goals here yet.</div>');
     });
     if(!goals().length && !signedIn()) html += '<div class="glass empty" style="padding:18px">Sign in (Settings, top right) to load your goals.</div>';
     html += '<div class="btn-row"><button class="btn btn-ink" data-act="g-new">Add a goal</button></div>' +
@@ -2017,7 +2040,7 @@
     if(auto) upd = '<div class="muted small">Updates itself from the ' + ({ nt:"Reading tab (morning plan)", subjects:"Reading tab (Subjects for the boys)", wb:"Reading tab (White Book)", hf:"Health & Fitness app (your weigh-ins)" }[g.source] || "app") + '.</div>';
     else if(g.kind === "count") upd = '<div class="add-row"><input type="text" id="gl-note" placeholder="Note (optional)"><input type="date" id="gl-date" value="' + today() + '" max="' + today() + '"><button class="btn btn-ink btn-sm" data-act="g-log" data-id="' + g.id + '">+1</button></div>';
     else if(g.kind === "measure") upd = '<div class="add-row"><input type="number" class="in" step="any" id="gl-val" placeholder="' + esc(g.unit || "Value") + '" inputmode="decimal"><input type="date" id="gl-date" value="' + today() + '" max="' + today() + '"><button class="btn btn-ink btn-sm" data-act="g-log" data-id="' + g.id + '">Save</button></div>';
-    var html = '<button class="link-btn back" data-act="g-close">‹ Goals</button>' +
+    var html = '<button class="link-btn back" data-act="g-close">‹ Goals</button><div class="gp-grid"><div class="gp-main">' +
       '<div class="g-hero glass"><div class="g-top">' + ring(pr.pct, color, 64) + '<div><div class="eyebrow"><span class="dot" style="background:' + esc(color) + '"></span>' + esc(a.name || "") + ' · ' + (g.space === "hh" ? "Shared" : "Just me") + '</div><h2>' + esc(g.title) + '</h2><div class="g-sub">' + esc(pr.label) + (g.due ? ' · by ' + fmtDay(g.due, { day:"numeric", month:"short", year:"numeric" }) : "") + '</div>' + pacePill(st) + '</div></div>' +
       goalChart(g) + upd + '</div>';
     if(g.why) html += '<div class="rv-sec glass"><h3>Why</h3><div class="vision" style="margin:0">' + esc(g.why) + '</div></div>';
@@ -2028,6 +2051,7 @@
       return '<div class="ms' + (done ? " done" : "") + (late ? " late" : "") + '" style="--ac:' + esc(color) + '">' + checkBtn(done, "ms-tick", 'data-id="' + m.id + '" data-sp="' + m.space + '"', "Tick milestone") + '<span>' + esc(m.text) + (num(m.target) != null && g.kind !== "milestones" && m.text.indexOf(String(m.target)) < 0 ? ' <span class="muted small">(' + fmtN(+m.target, g.unit) + ')</span>' : "") + '</span><small>' + (m.due ? fmtShort(m.due) : "") + '</small><button class="link-btn" data-act="ms-del" data-id="' + m.id + '" data-sp="' + m.space + '" aria-label="Delete milestone">×</button></div>';
     }).join("") : '<div class="muted small">No milestones yet. Add 3–5 dated checkpoints.</div>') +
       '<input type="text" id="ms-text" placeholder="New checkpoint, e.g. Through Luke" style="margin-top:10px"><div class="add-row">' + (g.kind !== "milestones" ? '<input type="number" class="in" step="any" id="ms-target" placeholder="' + esc(g.unit || "Number") + '">' : "") + '<input type="date" id="ms-due" value="' + quarterOf().end + '"><button class="btn btn-soft btn-sm" data-act="ms-add" data-id="' + g.id + '">Add</button></div></div>';
+    html += '</div><div class="gp-side">';
     // Habits
     html += '<div class="rv-sec glass"><h3>Habits</h3>' + (hs.length ? hs.map(function(h){ var c = hbWeekCount(h, myUid(), mon), t = hbTarget(h), on = hbMark(h, myUid(), today()) === "g";
       return '<div class="rr"><div class="rr-t"><b>' + esc(h.name) + '</b><span>' + c + ' of ' + t + ' this week · streak ' + hbStats(h, myUid()).streak + '</span></div>' + (hbTracks(h, myUid()) ? checkBtn(on, "hb-today", 'data-id="' + h.id + '" data-sp="' + h.space + '"', "Tick " + h.name) : "") + '</div>'; }).join("") : '<div class="muted small">No habits linked yet.</div>') +
@@ -2047,7 +2071,7 @@
       '<div class="add-row"><input type="text" id="gk-t" placeholder="Label"><input type="text" id="gk-u" placeholder="https://… (doc, file, page)"><button class="btn btn-soft btn-sm" data-act="gk-add" data-id="' + g.id + '">Add</button></div></div>';
     // Updates log
     if(logs.length) html += '<div class="rv-sec glass"><h3>Updates</h3>' + logs.slice(0, 15).map(function(l){ return '<div class="rv-row"><span>' + fmtShort(l.d) + (l.note ? ' · ' + esc(l.note) : "") + (l.by && l.by !== myUid() ? ' <span class="muted small">· ' + esc(personName(l.by)) + '</span>' : "") + '</span><span><b>' + (g.kind === "measure" ? fmtN(+l.v, g.unit) : "+" + l.v) + '</b> <button class="link-btn" data-act="gl-del" data-id="' + l.id + '" data-sp="' + l.space + '">×</button></span></div>'; }).join("") + '</div>';
-    html += '<div class="btn-row"><button class="btn btn-soft" data-act="g-edit" data-id="' + g.id + '">Edit goal</button></div>';
+    html += '<div class="btn-row"><button class="btn btn-soft" data-act="g-edit" data-id="' + g.id + '">Edit goal</button></div></div></div>';
     $("view-goals").innerHTML = html;
   }
   function taskRow(t){ var late = !t.done && t.due && t.due < today(); return '<div class="ms' + (t.done ? " done" : "") + (late ? " late" : "") + (t.folio ? " in-folio" : "") + '" style="--ac:var(--ok)">' + checkBtn(t.done, t.folio ? "folio-open" : "gt-tick", 'data-id="' + t.id + '" data-sp="' + t.space + '" data-goal="' + (t.goalId || "") + '"', "Tick task") + '<span>' + esc(t.text) + '</span><small>' + (t.due ? fmtShort(t.due) : "") + '</small>' + (t.folio ? '<span class="muted small">Folio</span>' : '<button class="link-btn" data-act="gt-del" data-id="' + t.id + '" data-sp="' + t.space + '">×</button>') + '</div>'; }
