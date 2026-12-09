@@ -25,6 +25,14 @@ Life App\
 - Keys reset 7 Dec: new `LIFE_READ_KEY` (health-coach) = `HF_READ_KEY` (life-api); health-coach `/summary` answers 401 without it, so the route is live.
 - Cause: health-coach's `lifeSummary()` sent `today` from the `latest` snapshot, which is the last day touched in a sync (often yesterday); the Life App only shows steps dated today. Now reads `day:<Sydney date>`, falling back to `latest` only if it's today. H&F worker VERSION 2026-12-07a. Deploy: `cd "…\Health & Fitness App\worker"` → `npx wrangler deploy`.
 
+### v3.18.3 (9 Dec 2026) — shareholding goal (app only)
+- One-off for Andrew (mark `goal-equity-20`): "Grow Entro shareholding from 5% to 20%" (`gw-equity`), Financial, Just me, 3 years, 12 Jan 2027 to 31 Dec 2030, why, if-then and 7 milestones (raise with Lloyd Mar 2027 … 20% Dec 2030). Adds only what's missing.
+
+### v3.18.2 (9 Dec 2026) — 2027 Work goals (app only)
+- One-off for Andrew (mark `work-goals-2027b`, adds only what's missing): updates "$25M revenue by 2029" (Work, Just me, 3 years, 9 Dec 2026 to 31 Dec 2029; why, if-then, 5 milestones, 2027 Role Plan link; habits "9am sales hour" 5×/wk and "Scorecard check (Friday)" 1×/wk, private) or creates it as `gw-25m` if not found by title.
+- Adds G1–G6 (`gw-g1`…`gw-g6`), Work, Just me, This year, 12 Jan to 31 Dec 2027, feed into the $25M goal, My updates: G1 reading 3.2→6 $M pipeline; G2 count 0→35 specified projects; G3 reading 8→15 % MQL to SQL; G4 milestones; G5 count 0→6.05 $M Trade Express sales; G6 milestones. Each with why, if-then and milestones as Andrew listed.
+- Numbers show up to 2 decimals (6.05, not 6.1).
+
 ### v3.18.1 (9 Dec 2026) — Work area (app only)
 - New Goals area **Work** (`area-work`, slate #5B6B7E, order 6), shared. Added once on first sign-in (mark `area-work-added`), so deleting it later won't bring it back. Fresh installs get it in the seed list. Shows under "Professional / other" on the Habits Scoreboard.
 

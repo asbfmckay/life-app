@@ -737,7 +737,7 @@
 <script>
 (function(){
   "use strict";
-  var APP_VERSION = "3.18.1";
+  var APP_VERSION = "3.18.3";
   // The API Worker (Cloudflare). Change in Settings → Account if it ever moves.
   var DEFAULT_API = "https://life-api.andrew-bronnia.workers.dev";
 
@@ -994,7 +994,7 @@
       cfg.since = r.now || Date.now(); saveCfg(); persist();
       lastSync = Date.now(); syncing = false;
       setSyncState(Object.keys(dirty).length ? "wait" : "ok");
-      maybeSeedGoalsV2(); maybeMoveAreaWords(); maybeAreasPPP(); maybeAreaWork(); maybeMondayReviews(); hfFetch(); maybeGoalSums();
+      maybeSeedGoalsV2(); maybeMoveAreaWords(); maybeAreasPPP(); maybeAreaWork(); maybeWorkGoals(); maybeEquityGoal(); maybeMondayReviews(); hfFetch(); maybeGoalSums();
       if(changed) softRender();
       openPendingGoal();
     }).catch(function(e){
@@ -1873,7 +1873,7 @@
   function goalHabits(gId){ return habits().filter(function(h){ return h.goalId === gId; }); }
   function areaOf(g){ return areas().filter(function(a){ return a.id === g.areaId; })[0] || {}; }
   function num(v){ return v === "" || v == null || isNaN(+v) ? null : +v; }
-  function fmtN(v, unit){ if(v == null) return "–"; var s = Math.round(v * 10) / 10; s = s.toLocaleString("en-AU"); return unit === "$" ? "$" + s : s + (unit ? (unit.length <= 2 ? "" : " ") + unit : ""); }
+  function fmtN(v, unit){ if(v == null) return "–"; var s = Math.round(v * 100) / 100; s = s.toLocaleString("en-AU", { maximumFractionDigits:2 }); return unit === "$" ? "$" + s : s + (unit ? (unit.length <= 2 ? "" : " ") + unit : ""); }
 
   /* ---------- Progress: a series of (date, value) points, the current value and the target ---------- */
   function goalSeries(g){
@@ -2151,6 +2151,81 @@
     var he = get("hh", "area-health"); if(he && he.order !== 4) patch(he, { order:4 });
     if(!get("hh", "area-care")) put({ type:"area", id:"area-care", space:"hh", person:"", name:"Care for Others", color:"#C9822E", order:5, anchor:false, vision:"", affirmation:"", visualisation:"", dailyAction:"" });
     put({ type:"mark", id:"areas-ppp", space:"hh" });
+  }
+  // v3.18.2: Andrew's 2027 Work goals (9 Dec 2026): updates his "$25M revenue by 2029" goal and adds G1–G6 feeding into it,
+  // with milestones, if-thens, two habits and the Role Plan link. Runs once per profile (mark work-goals-2027b); adds only
+  // what isn't there (milestones by text, habits by name), so it never duplicates and you can edit everything afterwards.
+  var WG_BIG = { title:"$25M revenue by 2029", why:"The step to the $100M company value Elevate targets for 2031.",
+    ifThen:"If a month's orders fall below plan, then in that week's Tuesday review I agree one recovery action with Pat. If build work squeezes out the sales hour, then the sales hour wins and the build moves.",
+    ms:[["2027-02-28","New sales structure in place; Master Sheet stage 1 live"],["2027-09-30","$6M+ qualified office pipeline"],["2027-12-31","$15.0M sales at 55.4% GM"],["2028-12-31","Approx $20M sales"],["2029-12-31","$25M revenue"]],
+    links:[{ t:"2027 Role Plan", u:"https://claude.ai/artifact/VtdFX4F11dcp45UeBXcEDf" }],
+    habits:[["9am sales hour", 5],["Scorecard check (Friday)", 1]] };
+  var WORK_GOALS = [
+    { id:"gw-g1", title:"G1 Premium office pipeline", kind:"measure", start:3.2, target:6, unit:"$M pipeline",
+      why:"Offices are our best margin (58%) and best win rate; the pipeline was only one quarter's cover going into 2027.",
+      ms:[["2027-03-31","Data reset done; office tiers live in HubSpot"],["2027-06-30","$4.5M qualified office pipeline"],["2027-09-30","$6M+ qualified office pipeline"],["2027-12-31","$6.9M office sales at 57% GM"]],
+      ifThen:"If pipeline falls behind pace for a month, then I review the AI-100 list and the next Office100 targets with the Marketing Manager." },
+    { id:"gw-g2", title:"G2 Specified multi-res, selective VE", kind:"count", start:0, target:35, unit:"specified projects",
+      why:"Specified apartment jobs win approx 64% of the time against approx 15% unspecified, and lift GM from 38% toward 48%.",
+      ms:[["2027-01-31","VE rule and GM floor agreed with Jordan"],["2027-03-31","Concealed closer launched"],["2027-06-30","15 specified projects won"],["2027-12-31","35 specified; 28% win rate; 48% GM"]],
+      ifThen:"If a VE job is pushed for, then it must pass the VE rule in the Tuesday review." },
+    { id:"gw-g3", title:"G3 Sales and marketing team in seat", kind:"measure", start:8, target:15, unit:"% MQL to SQL",
+      why:"Specialists, not generalists: Pat on spec, BDMs in the field, a Marketing Manager owning the plan.",
+      ms:[["2027-01-31","Pat in role; BDM titles live; role cards done"],["2027-03-31","Marketing Manager in seat"],["2027-06-30","Dev100/Office100 handed over with a weekly cadence"],["2027-12-31","MQL to SQL at 15%"]],
+      ifThen:"If a 1:1 is missed, then it moves within the same week, never skipped." },
+    { id:"gw-g4", title:"G4 SmartOS live end to end", kind:"milestones",
+      why:"Faster, more accurate quotes and supply; the biggest lift to customer experience and margin control.",
+      ms:[["2027-02-28","Master Sheet stage 1 live"],["2027-03-31","SmartSpec handles door packing to invoice and master keying"],["2027-06-30","Doors and Terminal Server retired"],["2027-09-30","Won jobs create NetSuite sales orders automatically"],["2027-12-31","Customer project portal pilot live"]],
+      ifThen:"If a sprint slips, then I cut scope, not the 7 to 9am build block." },
+    { id:"gw-g5", title:"G5 Easy to buy online", kind:"count", start:0, target:6.05, unit:"$M Trade Express sales",
+      why:"Small and repeat customers are drifting; we need to be easy to buy from every day, not just on big projects.",
+      ms:[["2027-03-31","Website hosting and Trade Express brand decided"],["2027-06-30","Branding agency briefed"],["2027-09-30","Premium website live"],["2027-12-31","Trade Express e-commerce live"]],
+      ifThen:"If the website stalls SmartOS work, then SmartOS comes first." },
+    { id:"gw-g6", title:"G6 One live home for strategy and numbers", kind:"milestones",
+      why:"No more spreadsheets and emailed packs; one place the team and SSG trust.",
+      ms:[["2027-01-31","2027 targets in the dashboards; Pipeline Dashboard reset"],["2027-02-28","S1/S2 scorecard live"],["2027-03-31","elevate.entro.com.au live with SSG; no reports updated by hand"],["2027-06-30","Financials dashboard live"]],
+      ifThen:"If a report is still built by hand, then I automate it the next sprint." }
+  ];
+  function wgMilestones(g, list){
+    var have = all("ms", g.space).filter(function(m){ return m.goalId === g.id; }), n = have.length;
+    list.forEach(function(m){ if(have.some(function(x){ return String(x.text).trim().toLowerCase() === m[1].toLowerCase(); })) return;
+      put({ type:"ms", id:g.id + "-ms-" + uid().slice(-6), space:g.space, goalId:g.id, text:m[1], due:m[0], target:null, done:false, order:n++ }); });
+  }
+  function maybeWorkGoals(){
+    if(myUid() !== "andrew" || !get("hh", "area-work") || get(mySpace(), "work-goals-2027b")) return;
+    var big = goals().filter(function(g){ return /25\s*m/i.test(g.title || "") && /(revenue|2029)/i.test(g.title || ""); })[0];
+    var bigCh = { areaId:"area-work", horizon:"3y", kind:"milestones", source:"manual", startDate:"2026-12-09", due:"2029-12-31", why:WG_BIG.why, ifThen:WG_BIG.ifThen };
+    if(big){
+      var links = (big.links || []).slice(); WG_BIG.links.forEach(function(l){ if(!links.some(function(x){ return x.u === l.u; })) links.push(l); });
+      big = patch(big, Object.assign(bigCh, { links:links }));
+    } else big = put(Object.assign({ type:"goal", v:2, id:"gw-25m", space:mySpace(), title:WG_BIG.title, start:null, target:null, unit:"", notes:"", owner:myUid(), order:590, links:WG_BIG.links }, bigCh));
+    wgMilestones(big, WG_BIG.ms);
+    WG_BIG.habits.forEach(function(h, k){ if(habits().some(function(x){ return String(x.name).toLowerCase() === h[0].toLowerCase(); })) return;
+      put({ type:"habit", id:"hb-gw-" + (k + 1), space:mySpace(), owner:myUid(), name:h[0], perWeek:h[1], goalId:big.id, order:(habits().length + 1) * 10 }); });
+    WORK_GOALS.forEach(function(s, i){
+      var g = get(mySpace(), s.id) || goals().filter(function(x){ return String(x.title || "").toLowerCase() === s.title.toLowerCase(); })[0];
+      var ch = { areaId:"area-work", title:s.title, kind:s.kind, source:"manual", start:s.start == null ? null : s.start, target:s.target == null ? null : s.target, unit:s.unit || "",
+        startDate:"2027-01-12", due:"2027-12-31", horizon:"year", feeds:big.id, why:s.why, ifThen:s.ifThen };
+      g = g ? patch(g, ch) : put(Object.assign({ type:"goal", v:2, id:s.id, space:mySpace(), notes:"", owner:myUid(), order:600 + i * 10 }, ch));
+      wgMilestones(g, s.ms);
+    });
+    put({ type:"mark", id:"work-goals-2027b", space:mySpace() });
+  }
+  // v3.18.3: shareholding goal (Andrew, 9 Dec 2026). Once per profile (mark goal-equity-20); adds only what's missing.
+  function maybeEquityGoal(){
+    if(myUid() !== "andrew" || get(mySpace(), "goal-equity-20")) return;
+    var title = "Grow Entro shareholding from 5% to 20%";
+    var g = get(mySpace(), "gw-equity") || goals().filter(function(x){ return String(x.title || "").toLowerCase() === title.toLowerCase(); })[0];
+    var ch = { areaId:"area-financial", title:title, horizon:"3y", kind:"milestones", source:"manual", startDate:"2027-01-12", due:"2030-12-31",
+      why:"Own a bigger share of the value I'm helping build, earned partly through results.",
+      ifThen:"If Lloyd isn't ready to agree, then I set a date to revisit and agree the results that would earn it." };
+    g = g ? patch(g, ch) : put(Object.assign({ type:"goal", v:2, id:"gw-equity", space:mySpace(), start:null, target:null, unit:"", notes:"", owner:myUid(), order:395 }, ch));
+    wgMilestones(g, [["2027-03-31","Raise it with Lloyd: 20% by 2030, partly earned through performance"],
+      ["2027-06-30","Model agreed with Lloyd: equity earned against set targets plus a buy-in for the rest; lined up with Jordan's own increase"],
+      ["2027-09-30","Accountant and lawyer advice: holding structure, valuation method, tax"],
+      ["2027-12-31","Updated shareholders' agreement signed"],
+      ["2028-12-31","10%"],["2029-12-31","15% (the $25M year)"],["2030-12-31","20%"]]);
+    put({ type:"mark", id:"goal-equity-20", space:mySpace() });
   }
   // v3.18.1: Work area (Andrew asked, 9 Dec 2026). Added once, by whoever signs in first; never re-added if deleted.
   function maybeAreaWork(){
