@@ -25,6 +25,15 @@ Life App\
 - Keys reset 7 Dec: new `LIFE_READ_KEY` (health-coach) = `HF_READ_KEY` (life-api); health-coach `/summary` answers 401 without it, so the route is live.
 - Cause: health-coach's `lifeSummary()` sent `today` from the `latest` snapshot, which is the last day touched in a sync (often yesterday); the Life App only shows steps dated today. Now reads `day:<Sydney date>`, falling back to `latest` only if it's today. H&F worker VERSION 2026-12-07a. Deploy: `cd "…\Health & Fitness App\worker"` → `npx wrangler deploy`.
 
+### v3.18.1 (9 Dec 2026) — Work area (app only)
+- New Goals area **Work** (`area-work`, slate #5B6B7E, order 6), shared. Added once on first sign-in (mark `area-work-added`), so deleting it later won't bring it back. Fresh installs get it in the seed list. Shows under "Professional / other" on the Habits Scoreboard.
+
+### v3.18.0 (9 Dec 2026) — PIN lock screen (Worker change: deploy)
+- The app opens on a PIN pad (like Health & Fitness), once per browser session (`sessionStorage life_unlocked`). The PIN alone says who you are: `POST /auth/pin {pin}` with no uid; the worker checks it against each profile's secret. Wrong PINs count per connection (10 per 15 min).
+- After the first sign-in on a device, a salted SHA-256 of the PIN (`life_pinhash`, per profile) lets it unlock offline. Entering the other person's PIN signs the first out (local data cleared, as with Sign out) and the second in.
+- PINs live only as Cloudflare secrets (`PIN_ANDREW`, `PIN_BRONNIA`), never in the page. To change one: `npx wrangler secret put PIN_ANDREW`.
+- Worker v3.18.0: `pinLogin` accepts a bare PIN. Settings → Sign in (pick profile + server address) still works.
+
 ### v3.17.2 (9 Dec 2026) — new address life.abmco.net (Worker change: deploy)
 - Life App at **https://life.abmco.net/**; Health & Fitness at **https://health.abmco.net/** (its own move, 8 Dec). They no longer share browser storage, so today's workout and weigh-ins now come from the server link (`/hf/summary`), which also carries the H&F week `plans` (H&F worker change, 9 Dec). The same-storage read stays as a fallback. `HF_DEFAULT` → https://health.abmco.net/.
 - H&F's Done bar returns `ret#done=<rid>`; Bible (1.8.1) and H&F both accept `https://*.abmco.net/` as a return address.

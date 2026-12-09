@@ -737,7 +737,7 @@
 <script>
 (function(){
   "use strict";
-  var APP_VERSION = "3.18.0";
+  var APP_VERSION = "3.18.1";
   // The API Worker (Cloudflare). Change in Settings → Account if it ever moves.
   var DEFAULT_API = "https://life-api.andrew-bronnia.workers.dev";
 
@@ -820,7 +820,8 @@
       affirmation:"I am committed to stewarding our finances faithfully, because freedom from debt lets our household serve God and others without anything holding us back. By November 2027 I will have launched Terakor with my brothers, be tracking and managing every dollar in our household budget, and own our first development property. Every step moves us toward growing my ENTRO shareholding to 10% and sharing in a strong sale, clearing our mortgage, setting our boys up for life, and helping others get ahead.",
       visualisation:"November 2027. The first Terakor orders landing while I'm with the boys. A calm budget review with my wife where we're on top of everything. Standing on the block we've bought, picturing what we'll build there.",
       goals:["Launch Terakor with my brothers, building towards income sustainable enough to employ our father full time and a healthy profit", "Household budget under control, with every expense tracked and managed", "A plan for future growth built into the budget", "First property purchased with a view to developing it"] },
-    { id:"area-care", name:"Care for Others", color:"#C9822E", order:5, vision:"", dailyAction:"", affirmation:"", visualisation:"", goals:[] }
+    { id:"area-care", name:"Care for Others", color:"#C9822E", order:5, vision:"", dailyAction:"", affirmation:"", visualisation:"", goals:[] },
+    { id:"area-work", name:"Work", color:"#5B6B7E", order:6, vision:"", dailyAction:"", affirmation:"", visualisation:"", goals:[] }
   ];
 
   /* ================= Device-only settings ================= */
@@ -993,7 +994,7 @@
       cfg.since = r.now || Date.now(); saveCfg(); persist();
       lastSync = Date.now(); syncing = false;
       setSyncState(Object.keys(dirty).length ? "wait" : "ok");
-      maybeSeedGoalsV2(); maybeMoveAreaWords(); maybeAreasPPP(); maybeMondayReviews(); hfFetch(); maybeGoalSums();
+      maybeSeedGoalsV2(); maybeMoveAreaWords(); maybeAreasPPP(); maybeAreaWork(); maybeMondayReviews(); hfFetch(); maybeGoalSums();
       if(changed) softRender();
       openPendingGoal();
     }).catch(function(e){
@@ -2150,6 +2151,12 @@
     var he = get("hh", "area-health"); if(he && he.order !== 4) patch(he, { order:4 });
     if(!get("hh", "area-care")) put({ type:"area", id:"area-care", space:"hh", person:"", name:"Care for Others", color:"#C9822E", order:5, anchor:false, vision:"", affirmation:"", visualisation:"", dailyAction:"" });
     put({ type:"mark", id:"areas-ppp", space:"hh" });
+  }
+  // v3.18.1: Work area (Andrew asked, 9 Dec 2026). Added once, by whoever signs in first; never re-added if deleted.
+  function maybeAreaWork(){
+    if(!signedIn() || get("hh", "area-work-added") || !areas().length) return;
+    if(!get("hh", "area-work")) put({ type:"area", id:"area-work", space:"hh", person:"", name:"Work", color:"#5B6B7E", order:6, anchor:false, vision:"", affirmation:"", visualisation:"", dailyAction:"" });
+    put({ type:"mark", id:"area-work-added", space:"hh" });
   }
   function maybeMoveAreaWords(){
     if(myUid() !== "andrew" || lsGet("life_av_moved")) return;
