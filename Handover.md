@@ -17,9 +17,35 @@ Life App\
     worker\worker.js, worker\wrangler.toml   ← the API Worker (deployed separately, see below)
 ```
 
-## Where we are: All 5 spec phases built — v3.12.2 (7 Dec 2026).
+## Where we are: v3.21.0 written (14 Dec 2026), Reading + Goals redesign with goal cards; waiting on Andrew to push and check.
 
 **State (checked 7 Dec 2026):** life-api **3.12.0** is deployed; **3.13.0 written, needs `npx wrangler deploy`** (goal horizons). The app files (v3.12.0) are pushed (7 Dec 2026, 08:19). The Folio link is **working** (confirmed 7 Dec 2026, 10:02, after a fresh LINK_KEY on both sides). `new-build\` is older than the repo (v3.1) — the repo folder is the working copy now. Waiting on Andrew's testing and feedback (last checked 27 Nov 2026). Brighta status to be linked once Brighta is live.
+
+### v3.21.0 (14 Dec 2026) — Goal cards with icons and one-tap updates (app only, not pushed yet)
+- Andrew: "Should goals have the similar tile feels as the reading plan incl icons etc that can be manually updated by clicking on it" (mockups K + L on the canvas) → "Yes".
+- **Year view** is now cards (`gcCard`): icon tile in the area colour, title (2 lines), bar with pace tick, pace badge + one line. Yellow button (`gAction`): **+1** (count goals, logs a `glog` v 1 today), **Read** (New Testament opens today's chapters; Subjects opens the next subject), **Plan** (no reading plan yet), **Pages** (White Book page in Reading), **Weigh** (opens Health & Fitness), **✓ Next** (ticks the next milestone), **Update** (measures and money/decimal counts, `gAmt`), **Set target**.
+- **Tap a card** (or a Week tile) → quick sheet (`goalQuickSheet`): big ring + pace, log one (date + note, or an amount), next 3 milestones to tick, **icon picker** (16 icons, saved as `goal.icon`), "Open the full goal".
+- Icon: `goal.icon`, else by source (nt book, subjects people, wb page, hf scale), else by area (Moral book, Family heart, Financial dollar, Health dumbbell, Care hands, Work briefcase). Week tiles show the icon too.
+- Tested in a browser (phone + desktop): +1 logs, sheet opens, icon change saves. Files: index.html (APP_VERSION 3.21.0), sw.js (CACHE mm-v3-21-0). **Push the life-app repo** (includes 3.20.0).
+
+### v3.20.0 (14 Dec 2026) — Reading and Goals redesign, batch 1 (app only, not pushed yet)
+- Andrew: "OK proceed with the Life app updates! Just think the footer sections of the app can be improved. Missing the icons we used to have? Habits page should have the same card field as the Miracle morning?" (The tab bar in the real app already has its icons; only the mockups lacked them.)
+- **Reading** is now today only: one card per reading (icon tile in its colour, reference, label, soft-yellow **Read** button, tick). Morning Bible, White Book, Proverb, tonight's Psalm, next subject with the boys (or today's ticked one). Then **Progress**: 4 rings (Morning Bible, Subjects, Psalms, White Book). Then **More**: 6 icon tiles (Reading plan, White Books, Ministry, Subject research, All subjects, Psalms) replacing the long page. Each tile or ring opens that section as its own page (`rdPanel`, "‹ Reading" back), built by `readingPanelHtml(sec)` from the old sections unchanged. Leaving the tab closes the sub-page. Hero line: "x of y today". Desktop: list left, rings and tiles right.
+- **Goals** has a **Week | Year** switch (`gView`, default Week) and a round + to add.
+  - Week: gold card with a ring (steps done / steps this week) and "N to close the week"; **Next up** = the 3 soonest open goal steps (tick here, or opens Folio for Folio steps); then one tile per this-year goal with a ring for this week's slice (`weekSlice`): linked habits (count vs target), else steps due this week, else what pace needs this week (count goals), White Book pages, or milestones.
+  - Year: strip (on pace / behind / to set up), Anchor affirmation, then per area one row per goal: dot, title, pace badge, bar with a dark tick where you should be by now (`goalPace().exp`), "x of y". Long-term goals keep their cards. "Vision" link per area. Desktop: two columns.
+- Helpers: `bigRing(pct, color, txt, size)` (ring with centre text), `rdItem`, `rdRing`, `weekSlice`, `nextSteps`, `gyRow`. CSS block "v3.20.0 redesign" at the end of the main style.
+- Tested in a browser (phone and desktop, seeded 2027 goals). Files: index.html (APP_VERSION 3.20.0), sw.js (CACHE mm-v3-20-0). **Push the life-app repo.**
+- Next batches: Habits as cards like the Miracle Morning card, Today, the goal page, PPP, morning session; then `pacePct` in `gsum` for Folio.
+
+### Redesign mockups (14 Dec 2026) — not built yet
+- Andrew: "The overall app is starting to feel cluttered… less wording everywhere… Particularly the Reading section feels overfull." Then: "too similar to Folio now… retain some of the original Life App feel".
+- Mockups: https://claude.ai/artifact/8XZ9hZ3U14Ja2UL6osh5n5 (Life App phone: Goals focus list, This week's slice, Reading today-only, Today, Habits, one goal, PPP, Morning step; Life App desktop: Goals, Reading). Folio screens on the same canvas were handed to the Folio chat (`Folio App\Goals-Redesign-Brief.md`).
+- Life look kept: Outfit, ink #26241F, dim #77716A, card lines #ECEAE6 with the soft shadow, soft-yellow buttons #F7E4A6 and week card #FBF1D3, gold #D9A520, ticks #4E9A6A, S.A.V.E.R.S step colours, sun mark. Shared with Folio: bar with pace tick, status badges, next-step pill, colour dots.
+- Waiting on Andrew: which screens to build first. Folio needs `pacePct` added to `gsum` for its pace tick.
+
+### v3.19.0 (9 Dec 2026) — desktop polish (app only, pushed)
+- Side-menu brand (sun + "Life"), goal cards in 2 columns, goal page in two columns (main / side), wider chart, chart labels to 1 decimal when the range is small. Files: index.html (APP_VERSION 3.19.0), sw.js (CACHE mm-v3-19-0).
 
 ### Steps on Today's Health card (7 Dec 2026) — fixed in the Health & Fitness worker
 - Keys reset 7 Dec: new `LIFE_READ_KEY` (health-coach) = `HF_READ_KEY` (life-api); health-coach `/summary` answers 401 without it, so the route is live.
